@@ -8,17 +8,17 @@
     <style>
       :root {
         color-scheme: dark light;
-        --bg: #141219;
+        --bg: #2a2833;
         --text: #f4f3f7;
-        --muted: #a9a6b5;
+        --muted: #b4b1c0;
         --accent: #3ddc97;
       }
       @media (prefers-color-scheme: light) {
         :root {
-          --bg: #f6f5f9;
+          --bg: #e6e5eb;
           --text: #2a2833;
-          --muted: #5e5b6b;
-          --accent: #15805a;
+          --muted: #5d5a69;
+          --accent: #1a7a52;
         }
       }
       body {
@@ -28,7 +28,12 @@
         place-items: center;
         background: var(--bg);
         color: var(--text);
-        font: 400 16px/1.6 "Segoe UI Variable Text", Inter, system-ui, -apple-system, sans-serif;
+        font:
+          400 16px/1.6 "Segoe UI Variable Text",
+          Inter,
+          system-ui,
+          -apple-system,
+          sans-serif;
         text-align: center;
       }
       h1 {
@@ -50,8 +55,8 @@
   <body>
     <main>
       <h1>404</h1>
-      <p>Такой страницы нет · Page not found</p>
-      <a id="home" href="/">PresenceDeck →</a>
+      <p>Такой страницы нет<br />Page not found</p>
+      <a id="home" href="/">На главную</a>
     </main>
     <script>
       // Works both on the project URL (/PresenceDeck/) and on a custom domain.

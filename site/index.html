@@ -3,10 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PresenceDeck — конструктор активности Discord</title>
-    <meta name="description" content="Соберите свою активность в Discord: текст, картинки, таймер и кнопки. Профили, живое превью и трей. Бесплатно, с открытым кодом." />
-    <meta name="theme-color" content="#141219" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f6f5f9" media="(prefers-color-scheme: light)" />
+    <title>PresenceDeck — своя активность в Discord</title>
+    <meta
+      name="description"
+      content="Соберите свою активность в Discord: текст, картинку, таймер и кнопки. Несколько профилей, живое превью и переключение из трея. Бесплатно, с открытым кодом."
+    />
+    <meta name="theme-color" content="#2a2833" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e6e5eb" media="(prefers-color-scheme: light)" />
     <link rel="canonical" href="https://bushhub.github.io/PresenceDeck/" />
     <link rel="alternate" hreflang="ru" href="https://bushhub.github.io/PresenceDeck/" />
     <link rel="alternate" hreflang="en" href="https://bushhub.github.io/PresenceDeck/en/" />
@@ -14,13 +17,22 @@
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <link rel="preload" href="fonts/inter-display-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="fonts/inter-display-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="styles.css" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PresenceDeck" />
     <meta property="og:locale" content="ru_RU" />
-    <meta property="og:title" content="PresenceDeck — конструктор активности Discord" />
-    <meta property="og:description" content="Соберите свою активность в Discord: текст, картинки, таймер и кнопки. Профили, живое превью и трей. Бесплатно, с открытым кодом." />
+    <meta property="og:title" content="PresenceDeck — своя активность в Discord" />
+    <meta
+      property="og:description"
+      content="Соберите свою активность в Discord: текст, картинку, таймер и кнопки. Несколько профилей, живое превью и переключение из трея. Бесплатно, с открытым кодом."
+    />
     <meta property="og:url" content="https://bushhub.github.io/PresenceDeck/" />
     <meta property="og:image" content="https://bushhub.github.io/PresenceDeck/assets/og.png" />
     <meta property="og:image:width" content="1280" />
@@ -28,100 +40,361 @@
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       try {
-        if (!localStorage.getItem("pd-lang") && !/^(ru|uk|be|kk)\b/i.test(navigator.language || "")) {
+        if (
+          !localStorage.getItem("pd-lang") &&
+          !/^(ru|uk|be|kk)\b/i.test(navigator.language || "")
+        ) {
           location.replace("en/");
         }
       } catch (e) {}
     </script>
-<script src="app.js" defer></script>
+    <script src="app.js" defer></script>
   </head>
   <body>
     <header class="wrap top">
-      <a class="brand" href="./">
-        <img src="assets/logo.svg" alt="" width="30" height="30" />
-        <span>PresenceDeck</span>
-      </a>
-      <nav class="top-links">
-        <a class="icon-link" href="https://github.com/BushHub/PresenceDeck" aria-label="GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
-        <div class="lang">
-          <a href="./" hreflang="ru" lang="ru" data-lang="ru" aria-current="true">RU</a>
-          <a href="en/" hreflang="en" lang="en" data-lang="en" aria-current="false">EN</a>
-        </div>
+      <a class="brand" href="./"
+        ><img src="assets/logo.svg" alt="" width="32" height="32" />PresenceDeck</a
+      >
+      <nav class="nav">
+        <a class="gh" href="https://github.com/BushHub/PresenceDeck">GitHub</a>
+        <a href="./" hreflang="ru" lang="ru" data-lang="ru" aria-current="true">RU</a>
+        <a href="en/" hreflang="en" lang="en" data-lang="en" aria-current="false">EN</a>
       </nav>
     </header>
 
     <main>
       <section class="wrap hero">
-        <img class="hero-icon" src="assets/logo.svg" alt="" width="112" height="112" />
-        <h1>PresenceDeck</h1>
-        <p class="tagline">Конструктор активности Discord</p>
-        <p class="lead">Соберите свою активность в Discord: текст, картинки, таймер и кнопки. Держите несколько профилей и переключайтесь в один клик.</p>
-        <div class="download">
-          <a class="btn" id="dl" href="https://github.com/BushHub/PresenceDeck/releases/latest">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
-            <span id="dl-label">Скачать</span>
-          </a>
-          <p class="dl-meta" id="dl-meta">Windows · macOS · Linux</p>
-          <p class="dl-other" id="dl-other"></p>
-          <p class="notice" id="dl-notice" hidden>Версия 1.0 в разработке. Пока здесь старая BushPresence для Windows.</p>
+        <div>
+          <h1>Своя активность в&nbsp;Discord</h1>
+          <p class="lead">
+            Соберите карточку из текста, картинки, таймера и кнопок. Сохраните несколько профилей и
+            переключайте их одним нажатием, как клавиши.
+          </p>
+          <div class="cta">
+            <a class="key" id="dl" href="https://github.com/BushHub/PresenceDeck/releases/latest">
+              <span class="led" aria-hidden="true"></span>
+              <span id="dl-label">Скачать</span>
+            </a>
+            <p class="dl-meta" id="dl-meta">Windows, macOS и Linux</p>
+            <p class="dl-other" id="dl-other"></p>
+            <p class="notice" id="dl-notice" hidden>
+              Версия 1.0 ещё в разработке. Сейчас по кнопке скачается прошлая версия, BushPresence
+              для Windows.
+            </p>
+          </div>
         </div>
-        <p class="safe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Официальный локальный RPC. Токен Discord не нужен.</span></p>
+
+        <div>
+          <div class="deck">
+            <div class="card" aria-live="polite">
+              <div class="card-head">
+                <span class="avatar" aria-hidden="true"></span>
+                <div>
+                  <div class="nick">bush_player</div>
+                  <div class="verb" id="c-verb">Играет</div>
+                </div>
+              </div>
+              <div class="act">
+                <div class="tile" id="c-tile" aria-hidden="true">
+                  <svg
+                    width="46"
+                    height="46"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="6" x2="10" y1="11" y2="11" />
+                    <line x1="8" x2="8" y1="9" y2="13" />
+                    <line x1="15" x2="15.01" y1="12" y2="12" />
+                    <line x1="18" x2="18.01" y1="10" y2="10" />
+                    <path
+                      d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <div class="act-name" id="c-name">Ранкед с отрядом</div>
+                  <div class="act-line" id="c-details">Вторая карта, ведём 1:0</div>
+                  <div class="act-line" id="c-state">В группе 3 из 5</div>
+                  <div class="timer" id="c-timer">00:00 прошло</div>
+                </div>
+              </div>
+              <span class="card-btn" id="c-btn" hidden></span>
+            </div>
+            <div class="pad" role="group" aria-label="Профили">
+              <button class="key" type="button" aria-pressed="true">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="glyph"
+                  ><svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="6" x2="10" y1="11" y2="11" />
+                    <line x1="8" x2="8" y1="9" y2="13" />
+                    <line x1="15" x2="15.01" y1="12" y2="12" />
+                    <line x1="18" x2="18.01" y1="10" y2="10" />
+                    <path
+                      d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"
+                    /></svg
+                ></span>
+                <span class="name">Игра</span>
+              </button>
+              <button class="key" type="button" aria-pressed="false">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="glyph"
+                  ><svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
+                    /></svg
+                ></span>
+                <span class="name">Музыка</span>
+              </button>
+              <button class="key" type="button" aria-pressed="false">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="glyph"
+                  ><svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M16.247 7.761a6 6 0 0 1 0 8.478" />
+                    <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />
+                    <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
+                    <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
+                    <circle cx="12" cy="12" r="2" /></svg
+                ></span>
+                <span class="name">Стрим</span>
+              </button>
+              <button class="key" type="button" aria-pressed="false">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="glyph"
+                  ><svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10 2v2" />
+                    <path d="M14 2v2" />
+                    <path
+                      d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"
+                    />
+                    <path d="M6 2v2" /></svg
+                ></span>
+                <span class="name">Отошёл</span>
+              </button>
+            </div>
+          </div>
+          <p class="hint">Нажмите на клавишу: так выглядит переключение профилей в программе.</p>
+        </div>
       </section>
 
-      <section class="wrap section">
-        <h2>Что умеет</h2>
-        <ul class="features">
-          <li class="card">
-            <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></div>
-            <h3>Работает сразу</h3>
-            <p>Без Developer Portal: картинка из набора, по ссылке (GIF тоже) или без неё.</p>
+      <section class="wrap steps">
+        <h2>Как это работает</h2>
+        <ol>
+          <li>
+            <span class="key num" aria-hidden="true">1</span>
+            <h3>Заполните карточку</h3>
+            <p>
+              Название, две строки текста, картинка из набора или по ссылке, таймер и до двух
+              кнопок. Превью сразу показывает результат.
+            </p>
           </li>
-          <li class="card">
-            <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></div>
-            <h3>Профили</h3>
-            <p>Несколько активностей и переключение из окна или трея.</p>
+          <li>
+            <span class="key num" aria-hidden="true">2</span>
+            <h3>Сохраните профиль</h3>
+            <p>Каждая карточка становится отдельным профилем. Их может быть сколько угодно.</p>
           </li>
-          <li class="card">
-            <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></div>
-            <h3>Живое превью</h3>
-            <p>Карточка как в Discord обновляется, пока вы правите.</p>
+          <li>
+            <span class="key num" aria-hidden="true">3</span>
+            <h3>Переключайте из трея</h3>
+            <p>
+              Клик по значку в трее открывает панель профилей. Discord обновит активность за
+              секунды.
+            </p>
           </li>
-          <li class="card">
-            <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></div>
-            <h3>Все поля</h3>
-            <p>Тип активности, картинки, таймер, группа и до двух кнопок.</p>
-          </li>
-          <li class="card">
-            <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div>
-            <h3>Само переподключается</h3>
-            <p>Перезапустили Discord, а активность вернулась сама.</p>
-          </li>
-          <li class="card">
-            <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.086 18.412A2 2 0 0 1 12.67 19H5v-7.672a2 2 0 0 1 .586-1.414L11.75 3.75a6 6 0 1 1 8.49 8.49z"/><path d="M16 8 2 22"/><path d="M17.488 15H9"/></svg></div>
-            <h3>Лёгкое</h3>
-            <p>В трее работает только маленькое ядро, окно не висит в памяти.</p>
-          </li>
-        </ul>
+        </ol>
       </section>
 
-      <section class="wrap section">
-        <div class="community">
-          <h2>Сообщество</h2>
-          <p>Вопросы, идеи и новости в Discord и Telegram BushSquad. Ошибки пишите в Issues на GitHub.</p>
+      <section class="wrap more">
+        <h2>Что ещё умеет</h2>
+        <dl>
+          <div>
+            <dt>Без Developer Portal</dt>
+            <dd>
+              Работает сразу через встроенное приложение. Своё нужно, только если хочется свою
+              иконку.
+            </dd>
+          </div>
+          <div>
+            <dt>Все поля Discord</dt>
+            <dd>
+              Тип активности, картинки с подсказками, ссылки, группа, таймер с началом и концом.
+            </dd>
+          </div>
+          <div>
+            <dt>Переподключается сам</dt>
+            <dd>Перезапустили Discord, и активность вернётся без вашего участия.</dd>
+          </div>
+          <div>
+            <dt>Почти не занимает память</dt>
+            <dd>Когда окно свёрнуто в трей, работает только маленькое ядро.</dd>
+          </div>
+          <div>
+            <dt>Безопасно</dt>
+            <dd>
+              Только официальный локальный RPC. Токен от аккаунта программа никогда не спрашивает.
+            </dd>
+          </div>
+          <div>
+            <dt>Открытый код</dt>
+            <dd>Лицензия GPL-3.0, сборки для Windows, macOS и Linux на GitHub.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap">
+        <div class="join">
+          <div>
+            <h2>Сообщество BushSquad</h2>
+            <p>
+              Задайте вопрос, предложите идею или покажите свою карточку. Об ошибках лучше писать в
+              Issues на GitHub.
+            </p>
+          </div>
           <div class="socials">
-            <a class="social" href="https://discord.gg/ebush"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>Discord</a>
-            <a class="social" href="https://t.me/bushsquad"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>Telegram</a>
-            <a class="social" href="https://github.com/BushHub/PresenceDeck"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
+            <a class="key" href="https://discord.gg/ebush"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"
+                /></svg
+              >Discord</a
+            >
+            <a class="key" href="https://t.me/bushsquad"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
+                /></svg
+              >Telegram</a
+            >
+            <a class="key" href="https://github.com/BushHub/PresenceDeck"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+                /></svg
+              >GitHub</a
+            >
           </div>
         </div>
       </section>
     </main>
 
     <footer class="wrap foot">
-      <p>© BushSquad · <a href="https://github.com/BushHub/PresenceDeck/blob/main/LICENSE">GPL-3.0</a> · Раньше называлась BushPresence.</p>
-      <p>Не связано с Discord Inc.</p>
+      <p>
+        BushSquad, <a href="https://github.com/BushHub/PresenceDeck/blob/main/LICENSE">GPL-3.0</a>.
+        Раньше программа называлась BushPresence.
+      </p>
+      <p>Проект не связан с Discord Inc.</p>
     </footer>
 
-    <script type="application/json" id="strings">{"download": "Скачать", "downloadFor": "Скачать для {os}", "version": "Версия {v}", "legacyVersion": "BushPresence {v}", "soon": "Сборка для {os} выйдет в версии 1.0", "platforms": "Windows · macOS · Linux", "mobile": "Программа для компьютера: Windows, macOS и Linux", "allReleases": "Все версии", "os": {"windows": "Windows", "macos": "macOS", "linux": "Linux"}}</script>
+    <script type="application/json" id="strings">
+      {
+        "download": "Скачать",
+        "downloadFor": "Скачать для {os}",
+        "version": "Версия {v}",
+        "legacyVersion": "BushPresence {v}",
+        "soon": "Сборка для {os} появится в версии 1.0",
+        "platforms": "Windows, macOS и Linux",
+        "mobile": "Программа для компьютера: Windows, macOS и Linux",
+        "allReleases": "Все версии",
+        "os": { "windows": "Windows", "macos": "macOS", "linux": "Linux" },
+        "passed": "{t} прошло",
+        "left": "осталось {t}",
+        "profiles": [
+          {
+            "verb": "Играет",
+            "name": "Ранкед с отрядом",
+            "details": "Вторая карта, ведём 1:0",
+            "state": "В группе 3 из 5",
+            "mode": "up",
+            "button": ""
+          },
+          {
+            "verb": "Слушает",
+            "name": "Lo-fi для учёбы",
+            "details": "Плейлист на вечер",
+            "state": "Трек 7 из 32",
+            "mode": "up",
+            "button": ""
+          },
+          {
+            "verb": "Стримит",
+            "name": "Проходим вслепую",
+            "details": "Новая игра, без подсказок",
+            "state": "Зрителей: 48",
+            "mode": "up",
+            "button": "Смотреть стрим"
+          },
+          {
+            "verb": "Отошёл",
+            "name": "Обед",
+            "details": "Скоро вернусь",
+            "state": "Пишите в личку",
+            "mode": "down",
+            "button": ""
+          }
+        ]
+      }
+    </script>
   </body>
 </html>
