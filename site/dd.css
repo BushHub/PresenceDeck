@@ -1,0 +1,1020 @@
+/* App window and tray panel: a copy of the interface mockup (direction «Г»).
+   Sizes and tokens match the mockup 1:1; the window is scaled to the page width. */
+@font-face {
+  font-family: "Onest";
+  src: url(fonts/onest-latin.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Onest";
+  src: url(fonts/onest-cyrillic.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+.dd {
+  --side: #121215;
+  --base: #1a1a1e;
+  --raised: #232328;
+  --field: #111114;
+  --hover: rgba(255, 255, 255, 0.05);
+  --active: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.08);
+  --line2: rgba(255, 255, 255, 0.12);
+  --tx: #f2f2f3;
+  --tx2: #b5b5be;
+  --tx3: #8d8d96;
+  --btn: #3a3a42;
+  --btn-tx: #f2f2f3;
+  --go: #1b7f4e;
+  --go-tx: #ffffff;
+  --led: #3ddc97;
+  --led-off: #3a3843;
+  --banner: #33333b;
+  --bar: #0e0e11;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --cap: #efeef3;
+  --cap-side: #4a4754;
+  --desk: #2a2a30;
+  --task: #1f1f22;
+  --task-line: rgba(255, 255, 255, 0.06);
+  font-family: "Onest", "Segoe UI Variable Text", system-ui, sans-serif;
+  color: var(--tx);
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+  line-height: normal;
+}
+@media (prefers-color-scheme: light) {
+  .dd {
+    --side: #ebebef;
+    --base: #fbfbfc;
+    --raised: #f1f1f4;
+    --field: #e9e9ee;
+    --hover: rgba(20, 20, 30, 0.05);
+    --active: rgba(20, 20, 30, 0.08);
+    --line: rgba(20, 20, 30, 0.09);
+    --line2: rgba(20, 20, 30, 0.16);
+    --tx: #1d1d22;
+    --tx2: #4f4f59;
+    --tx3: #6c6c76;
+    --btn: #dedee4;
+    --btn-tx: #1d1d22;
+    --led: #2fc585;
+    --led-off: #cfccd8;
+    --banner: #d5d5dc;
+    --bar: #ffffff;
+    --shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(30, 30, 50, 0.14);
+    --cap: #fbfafd;
+    --cap-side: #bcb9c5;
+    --desk: #d6d6dd;
+    --task: #eeeef1;
+    --task-line: rgba(0, 0, 0, 0.08);
+  }
+}
+.dd button {
+  font-family: inherit;
+  line-height: inherit;
+}
+.dd [hidden] {
+  display: none !important;
+}
+.dd-num {
+  font-variant-numeric: tabular-nums;
+}
+.dd-lab {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tx);
+}
+.dd-help {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--tx3);
+}
+.dd-grp {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tx3);
+  padding: 14px 10px 6px;
+}
+.dd-hr {
+  height: 1px;
+  background: var(--line);
+}
+.dd-f {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dd-in,
+.dd-sel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--field);
+  font-size: 15px;
+  color: var(--tx);
+  box-sizing: border-box;
+}
+.dd-in > span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dd-in small {
+  font-size: 12px;
+  color: var(--tx3);
+  font-variant-numeric: tabular-nums;
+}
+.dd-in .dd-ph {
+  color: var(--tx3);
+}
+.dd-sel {
+  justify-content: space-between;
+}
+.dd-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dd-b-go {
+  background: var(--go);
+  color: var(--go-tx);
+}
+.dd-b-sec {
+  background: var(--btn);
+  color: var(--btn-tx);
+}
+.dd-b-ghost {
+  color: var(--tx2);
+  padding: 0 8px;
+}
+.dd-sw {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line2);
+  flex-shrink: 0;
+}
+.dd-sw > b {
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--led-off);
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s;
+}
+.dd-sw > i {
+  position: absolute;
+  z-index: 1;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cap);
+  box-shadow:
+    0 1px 0 var(--cap-side),
+    0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dd-sw[aria-checked="true"] > b {
+  background: var(--led);
+  box-shadow: 0 0 8px var(--led);
+}
+.dd-sw[aria-checked="true"] > i {
+  transform: translateX(20px);
+}
+button.dd-sw {
+  cursor: pointer;
+}
+.dd-tile {
+  display: block;
+}
+.dd-round {
+  border-radius: 50%;
+}
+.dd-ava {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--btn);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tx2);
+}
+.dd-ava i {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--led);
+  border: 3px solid var(--base);
+}
+
+/* Window */
+.shot {
+  max-width: 1080px;
+  margin: clamp(48px, 7vw, 80px) auto 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shot);
+}
+.win {
+  zoom: var(--k, 0.9);
+  width: 1200px;
+  height: 760px;
+  display: flex;
+  flex-direction: column;
+  background: var(--base);
+  font-size: 15px;
+  overflow: hidden;
+}
+.dd-title {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  background: var(--side);
+}
+.dd-app {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tx3);
+}
+.dd-ctl {
+  display: flex;
+  color: var(--tx3);
+}
+.dd-ctl span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 32px;
+}
+.dd-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.dd-side {
+  width: 236px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 12px 12px;
+  box-sizing: border-box;
+  background: var(--side);
+}
+.dd-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tx2);
+  font-size: 15px;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+button.dd-nav {
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+button.dd-nav:hover {
+  background: var(--hover);
+  color: var(--tx);
+}
+.dd-nav.on {
+  background: var(--active);
+  color: var(--tx);
+}
+.dd-dim {
+  color: var(--tx3);
+}
+.dd-prof span {
+  flex: 1;
+  text-align: left;
+}
+.dd-prof i {
+  display: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led);
+}
+.dd-prof.on i {
+  display: block;
+}
+.dd-hr-side {
+  margin: 10px 10px 0;
+}
+.dd-user {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--base);
+}
+.dd-uname {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dd-uname b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dd-uname small {
+  font-size: 12px;
+  color: var(--tx3);
+  white-space: nowrap;
+}
+.dd-main {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.dd-head {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 40px 0;
+}
+.dd-h1row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dd-h1 {
+  flex: 1;
+  font-size: 20px;
+  font-weight: 700;
+}
+.dd-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--tx2);
+}
+.dd-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led);
+}
+.dd-live .dd-num {
+  color: var(--tx);
+}
+.dd-stop {
+  margin-left: 8px;
+  padding: 0 14px 0 12px;
+}
+.dd-tabs {
+  display: flex;
+  gap: 24px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.dd-tab {
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--tx3);
+  transition: color 0.15s;
+}
+.dd-tab:hover {
+  color: var(--tx2);
+}
+.dd-tab[aria-selected="true"] {
+  color: var(--tx);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--tx);
+}
+.dd-fields {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 40px;
+  padding: 18px 40px 0;
+  overflow: hidden;
+}
+.dd-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dd-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.dd-f-img {
+  gap: 10px;
+}
+.dd-imgs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dd-vr {
+  width: 1px;
+  height: 28px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.dd-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dd-row > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dd-preview {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dd-pop {
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.dd-banner {
+  height: 64px;
+  background: var(--banner);
+}
+.dd-pop-in {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+.dd-ava-xl {
+  width: 80px;
+  height: 80px;
+  margin-top: -40px;
+  font-size: 30px;
+  box-shadow: 0 0 0 6px var(--raised);
+}
+.dd-ava-xl i {
+  right: 0;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  box-shadow: 0 0 0 5px var(--raised);
+}
+.dd-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dd-who b {
+  font-size: 20px;
+  font-weight: 700;
+}
+.dd-who span {
+  font-size: 14px;
+  color: var(--tx2);
+}
+.dd-act {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--base);
+}
+.dd-verb {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tx2);
+}
+.dd-act-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dd-pic {
+  position: relative;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.dd-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--base);
+}
+.dd-lines {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.dd-lines b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.dd-t2 {
+  color: var(--tx2);
+}
+.dd-t3 {
+  color: var(--tx3);
+}
+.dd-cbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--btn);
+  font-size: 14px;
+  font-weight: 500;
+}
+.dd-cbtn[hidden],
+.dd-badge[hidden] {
+  display: none;
+}
+.dd-bar {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 20px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 16px;
+  border-radius: 8px;
+  background: var(--bar);
+  box-shadow: var(--shadow);
+  font-size: 15px;
+  font-weight: 500;
+}
+.dd-bar > span:first-child {
+  flex: 1;
+}
+.dd-bar .dd-b-ghost {
+  color: var(--tx);
+  font-weight: 500;
+  padding: 0 12px;
+}
+.dd-send {
+  padding: 0 16px 0 12px;
+}
+
+/* «Карточка» mode */
+.dd-cardmode {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 32px;
+  padding: 18px 40px 92px;
+}
+.dd-cardmode[hidden],
+.dd-fields[hidden] {
+  display: none;
+}
+.dd-stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 12px;
+  background: var(--side);
+}
+.dd-pop-lg {
+  width: 340px;
+  zoom: 1.2;
+}
+.dd-pop-lg .dd-banner {
+  height: 56px;
+}
+.dd-pop-lg .dd-pop-in {
+  gap: 10px;
+}
+.dd-who-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: -32px;
+}
+.dd-who-row b {
+  font-size: 18px;
+  font-weight: 700;
+  padding-bottom: 4px;
+}
+.dd-ava-lg {
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+  box-shadow: 0 0 0 5px var(--raised);
+}
+.dd-ava-lg i {
+  right: 0;
+  bottom: 1px;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  box-shadow: 0 0 0 4px var(--raised);
+}
+.dd-pick {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+  text-align: left;
+  transition: box-shadow 0.15s;
+}
+.dd-pick:hover {
+  outline: 1px dashed var(--tx3);
+  outline-offset: 2px;
+}
+.dd-pick.on {
+  box-shadow: 0 0 0 2px var(--go);
+}
+.dd-pick.dd-pic {
+  border-radius: 10px;
+}
+.dd-pt {
+  padding: 0 4px;
+  margin: 0 -4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.dd-pt b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.dd-cbtn.dd-pick {
+  width: 100%;
+  text-align: center;
+  background: var(--btn);
+}
+.dd-insp {
+  width: 300px;
+  flex-shrink: 0;
+}
+.dd-insp > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dd-insp > div[hidden] {
+  display: none;
+}
+.dd-insp-h {
+  font-size: 16px;
+  font-weight: 700;
+}
+.dd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 62px);
+  gap: 10px;
+}
+.dd-grid button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  line-height: 0;
+  transition: box-shadow 0.15s;
+}
+.dd-grid button[aria-checked="true"] {
+  box-shadow:
+    0 0 0 2px var(--base),
+    0 0 0 4px var(--go);
+}
+.dd-grid img {
+  display: block;
+}
+.dd-seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--field);
+}
+.dd-seg button {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tx3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.dd-seg button[aria-checked="true"] {
+  background: var(--btn);
+  color: var(--tx);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+/* Library pictures: «Клавиши» and «Нашивки» carry their own shape, «Пиксели» get 12% corners */
+.win.ls-c img[data-lib]:not(.dd-round):not(.dd-badge),
+.win.ls-c .dd-grid img {
+  border-radius: 12%;
+}
+.dd-badge.dd-round,
+.dd-badge {
+  border-radius: 50%;
+}
+
+/* Tray panel */
+.tray-sec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+.tray-text p {
+  margin: 16px 0 0;
+  color: var(--ink-2);
+  font-size: 18px;
+  max-width: 30em;
+}
+.desk {
+  position: relative;
+  width: 420px;
+  height: 700px;
+  max-width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--desk);
+  font-size: 14px;
+  box-shadow: var(--shot);
+}
+.dd-tray {
+  position: absolute;
+  right: 12px;
+  bottom: 60px;
+  width: 360px;
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px 8px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.dd-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+}
+.dd-tray-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.dd-tray-name b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.dd-tray-name > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--tx2);
+}
+.dd-tray-name i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--led);
+}
+.dd-tray-now {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--base);
+}
+.dd-tray-now > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dd-tray-now > div[hidden] {
+  display: none;
+}
+#t-off {
+  gap: 4px;
+  padding: 4px 0;
+}
+.dd-off-h {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dd-tray .dd-help {
+  font-size: 12px;
+  line-height: 16px;
+}
+.dd-tray-q {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px;
+}
+.dd-tray-q .dd-lab {
+  font-size: 13px;
+}
+.dd-tray-q .dd-in {
+  height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.dd-tray > .dd-hr {
+  margin: 0 4px;
+}
+.dd-tray-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dd-tray-list .dd-grp {
+  padding: 4px 8px;
+}
+.dd-row2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tx2);
+  font-size: 14px;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+.dd-row2 > span {
+  flex: 1;
+  text-align: left;
+}
+.dd-row2 > svg:last-child:not(:first-child) {
+  visibility: hidden;
+}
+.dd-row2.on {
+  color: var(--tx);
+}
+.dd-row2.on > svg:last-child {
+  visibility: visible;
+}
+button.dd-row2 {
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+button.dd-row2:hover {
+  background: var(--hover);
+  color: var(--tx);
+}
+.dd-task {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 12px;
+  background: var(--task);
+  box-shadow: inset 0 1px 0 var(--task-line);
+}
+.dd-tray-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--active);
+  color: var(--tx);
+}
+.dd-tray-icon i {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--led);
+  box-shadow: 0 0 0 2px var(--active);
+}
+.dd-clock {
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--tx2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dd.off .dd-tray-name i,
+.dd.off .dd-tray-icon i {
+  background: var(--led-off);
+}
+@media (max-width: 1000px) {
+  .tray-sec {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .tray-text {
+    justify-self: stretch;
+  }
+}
+@media (max-width: 640px) {
+  .desk {
+    height: 660px;
+  }
+  .dd-tray {
+    right: 8px;
+    max-width: calc(100% - 16px);
+  }
+}
