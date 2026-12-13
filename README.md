@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-en-dark.png">
-    <img src=".github/assets/banner-en-light.png" alt="PresenceDeck: custom Discord Rich Presence, controlled from the tray" width="100%">
+    <img src=".github/assets/banner-en-light.png" alt="PresenceDeck: custom Discord activity" width="100%">
   </picture>
 </p>
 
@@ -14,8 +14,7 @@
 
 <p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
-Your own activity in Discord: text, images, timer and buttons, switched from
-the tray. Formerly **BushPresence**, now rewritten in Rust and Tauri.
+Your own activity in Discord: text, images, timer and buttons. Formerly **BushPresence**, now rewritten in Rust and Tauri.
 
 > [!NOTE]
 > 1.0 is in development. The old BushPresence 3.6.9 for Windows is in

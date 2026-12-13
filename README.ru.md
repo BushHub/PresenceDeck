@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-ru-dark.png">
-    <img src=".github/assets/banner-ru-light.png" alt="PresenceDeck: своя активность в Discord с управлением из трея" width="100%">
+    <img src=".github/assets/banner-ru-light.png" alt="PresenceDeck: своя активность в Discord" width="100%">
   </picture>
 </p>
 
@@ -14,8 +14,7 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Русский</b></p>
 
-Своя активность в Discord: текст, картинки, таймер и кнопки, переключение
-из трея. Раньше назывался **BushPresence**, теперь переписан на Rust и Tauri.
+Своя активность в Discord: текст, картинки, таймер и кнопки. Раньше назывался **BushPresence**, теперь переписан на Rust и Tauri.
 
 > [!NOTE]
 > Версия 1.0 в разработке. Старый BushPresence 3.6.9 для Windows лежит в
