@@ -1,6 +1,6 @@
-// Download button: picks the right installer from the latest GitHub release
-// for the visitor's OS. Without JavaScript it simply opens the releases page.
-// Profile keys: a small demo of switching profiles, the card follows the key.
+// Download button: picks the installer for the visitor's OS from the latest
+// GitHub release. Without JavaScript it simply opens the releases page.
+// Demo: the app window and the tray panel switch profiles like the app does.
 (function () {
   "use strict";
 
@@ -12,17 +12,17 @@
   var OS_LIST = ["windows", "macos", "linux"];
 
   var strings = JSON.parse(document.getElementById("strings").textContent);
-  var button = document.getElementById("dl");
-  var label = document.getElementById("dl-label");
-  var meta = document.getElementById("dl-meta");
-  var other = document.getElementById("dl-other");
-  var notice = document.getElementById("dl-notice");
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
 
   function format(text, values) {
     return text.replace(/\{(\w+)\}/g, function (_, key) {
       return values[key];
     });
   }
+
+  // ---- Download ----
 
   function detectOs() {
     var ua = navigator.userAgent;
@@ -65,10 +65,7 @@
   function pickAsset(assets, os, arm) {
     if (os === "windows") {
       var win = arm ? [/arm64.*setup\.exe$/i, /arm64.*\.msi$/i] : [];
-      return find(
-        assets,
-        win.concat([/x64.*setup\.exe$/i, /setup\.exe$/i, /\.exe$/i, /x64.*\.msi$/i, /\.msi$/i]),
-      );
+      return find(assets, win.concat([/x64.*setup\.exe$/i, /setup\.exe$/i, /\.exe$/i, /\.msi$/i]));
     }
     if (os === "macos") {
       // Apple silicon is the default: Safari and Firefox do not report the CPU.
@@ -76,9 +73,7 @@
         arm === false ? [/x64\.dmg$/i, /x86_64\.dmg$/i] : [/aarch64\.dmg$/i, /arm64\.dmg$/i];
       return find(assets, [/universal\.dmg$/i].concat(mac, [/\.dmg$/i]));
     }
-    if (os === "linux") {
-      return find(assets, [/\.AppImage$/i, /\.deb$/i, /\.rpm$/i]);
-    }
+    if (os === "linux") return find(assets, [/\.AppImage$/i, /\.deb$/i, /\.rpm$/i]);
     return null;
   }
 
@@ -97,14 +92,19 @@
       .then(function (json) {
         var data = {
           tag: json.tag_name,
-          assets: (json.assets || []).map(function (a) {
-            return { name: a.name, url: a.browser_download_url };
-          }),
+          // Only PresenceDeck builds count; anything else means 1.0 is not out yet.
+          assets: (json.assets || [])
+            .filter(function (a) {
+              return /presencedeck/i.test(a.name);
+            })
+            .map(function (a) {
+              return { name: a.name, url: a.browser_download_url };
+            }),
         };
         try {
           sessionStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), data: data }));
         } catch (e) {
-          // Ignore: caching is optional.
+          // Caching is optional.
         }
         return data;
       });
@@ -117,113 +117,257 @@
     return a;
   }
 
-  function render(os, arm, release) {
+  function renderDownload(os, arm, release) {
+    var button = $("dl");
+    var label = $("dl-label");
+    var meta = $("dl-meta");
+    var other = $("dl-other");
     var assets = release ? release.assets : [];
-    // Releases before 1.0 are the old BushPresence 3.x builds.
-    var legacy =
-      release &&
-      !assets.some(function (a) {
-        return /presencedeck/i.test(a.name);
-      });
-    var version = release ? release.tag.replace(/^v\.?/i, "") : "";
     var known = OS_LIST.indexOf(os) !== -1;
-    var asset = known && release ? pickAsset(assets, os, arm) : null;
+    var asset = known ? pickAsset(assets, os, arm) : null;
+    var version = release ? release.tag.replace(/^v\.?/i, "") : "";
 
     if (os === "mobile") {
-      label.textContent = strings.download;
       meta.textContent = strings.mobile;
     } else if (asset) {
       button.href = asset.url;
       label.textContent = format(strings.downloadFor, { os: strings.os[os] });
-      meta.textContent = format(legacy ? strings.legacyVersion : strings.version, { v: version });
-    } else if (known) {
-      label.textContent = strings.download;
-      meta.textContent = release ? format(strings.soon, { os: strings.os[os] }) : strings.platforms;
-    } else {
-      meta.textContent = strings.platforms;
+      meta.textContent = format(strings.version, { v: version });
+    } else if (release && !assets.length) {
+      meta.textContent = strings.prerelease;
+    } else if (release && known) {
+      meta.textContent = format(strings.soon, { os: strings.os[os] });
     }
 
-    notice.hidden = !legacy;
-
     other.textContent = "";
-    if (release && !legacy && os !== "mobile") {
+    if (assets.length && os !== "mobile") {
       OS_LIST.forEach(function (name) {
         if (name === os) return;
         var a = pickAsset(assets, name, null);
         if (a) other.appendChild(link(a.url, strings.os[name]));
       });
+      other.appendChild(link(RELEASES, strings.allReleases));
     }
-    other.appendChild(link(RELEASES, strings.allReleases));
   }
 
   var os = detectOs();
   detectArm().then(function (arm) {
     loadRelease()
       .then(function (release) {
-        render(os, arm, release);
+        renderDownload(os, arm, release);
       })
       .catch(function () {
-        render(os, arm, null);
+        renderDownload(os, arm, null);
       });
   });
 
-  // Profile keys demo.
-  var keys = Array.prototype.slice.call(document.querySelectorAll(".pad .key"));
-  var card = {
-    verb: document.getElementById("c-verb"),
-    name: document.getElementById("c-name"),
-    details: document.getElementById("c-details"),
-    state: document.getElementById("c-state"),
-    timer: document.getElementById("c-timer"),
-    tile: document.getElementById("c-tile"),
-    button: document.getElementById("c-btn"),
-  };
-  var AWAY_SECONDS = 30 * 60;
-  var current = 0;
-  var startedAt = Date.now();
+  // Remember the language the visitor picked, so the Russian page stops redirecting.
+  Array.prototype.slice.call(document.querySelectorAll("[data-lang]")).forEach(function (a) {
+    a.addEventListener("click", function () {
+      try {
+        localStorage.setItem("pd-lang", a.getAttribute("data-lang"));
+      } catch (e) {
+        // Optional.
+      }
+    });
+  });
 
-  function clock(seconds) {
-    var m = Math.floor(seconds / 60);
-    var s = seconds % 60;
-    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  // ---- App window and tray demo: a copy of the interface mockup ----
+
+  var profiles = strings.profiles;
+  var current = 0;
+  var on = true;
+  var part = "details";
+  var style = "k";
+  var startedAt = Date.now() - (12 * 60 + 34) * 1000;
+  var win = $("win");
+
+  function clock(total) {
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    var mm = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    return h ? h + ":" + mm : mm;
+  }
+
+  function set(id, text) {
+    var el = $(id);
+    if (el) el.textContent = text;
+  }
+
+  // Library pictures come in three sets: «Клавиши» (k), «Нашивки» (b), «Пиксели» (c).
+  var base = document.documentElement.getAttribute("data-base") || "";
+
+  function libSrc(name, set) {
+    return base + "lib/" + (set === "k" ? "" : set + "-") + name + ".svg";
+  }
+
+  function img(id, name) {
+    var el = $(id);
+    if (!el) return;
+    el.hidden = !name;
+    // The tray panel in the mockup always shows «Клавиши».
+    if (name) el.src = libSrc(name, el.hasAttribute("data-lib") ? style : "k");
+  }
+
+  function all(selector) {
+    return Array.prototype.slice.call(document.querySelectorAll(selector));
   }
 
   function tick() {
-    var profile = strings.profiles[current];
-    var passed = Math.floor((Date.now() - startedAt) / 1000);
-    card.timer.textContent =
-      profile.mode === "down"
-        ? format(strings.left, { t: clock(Math.max(0, AWAY_SECONDS - passed)) })
-        : format(strings.passed, { t: clock(passed) });
+    var t = clock(Math.floor((Date.now() - startedAt) / 1000));
+    set("w-live", t);
+    set("p-timer", t);
+    set("k-timer", format(strings.passed, { t: t }));
+    set("t-timer", format(strings.passed, { t: t }));
   }
 
-  function select(index) {
-    var profile = strings.profiles[index];
-    current = index;
-    startedAt = Date.now();
-    keys.forEach(function (key, i) {
-      key.setAttribute("aria-pressed", String(i === index));
+  function renderInspector() {
+    var p = profiles[current];
+    var isImage = part === "image";
+    $("i-image").hidden = !isImage;
+    $("i-text").hidden = isImage;
+    all(".dd-pick").forEach(function (el) {
+      el.classList.toggle("on", el.getAttribute("data-part") === part);
     });
-    card.verb.textContent = profile.verb;
-    card.name.textContent = profile.name;
-    card.details.textContent = profile.details;
-    card.state.textContent = profile.state;
-    card.button.textContent = profile.button;
-    card.button.hidden = !profile.button;
-    var glyph = keys[index].querySelector(".glyph svg").cloneNode(true);
-    glyph.setAttribute("width", "46");
-    glyph.setAttribute("height", "46");
-    card.tile.replaceChildren(glyph);
+    if (isImage) {
+      all("#i-grid button").forEach(function (el) {
+        var topic = el.getAttribute("data-topic");
+        el.setAttribute("aria-checked", String(topic === p.large));
+        el.firstChild.src = libSrc(topic, style);
+      });
+      all(".dd-seg button").forEach(function (el) {
+        el.setAttribute("aria-checked", String(el.getAttribute("data-ls") === style));
+      });
+      set("i-hover", p.hover);
+      set("i-hover-left", String(128 - p.hover.length));
+      return;
+    }
+    var info = strings.parts[part];
+    var value = part === "buttons" ? p.button : p[part];
+    set("i-title", info[0]);
+    set("i-value", value);
+    set("i-left", String(info[2] - value.length));
+    set("i-help", info[1]);
+    $("i-link-f").hidden = !info[3];
+    var link = part === "details" || part === "buttons" ? strings.linkDetails : "";
+    set("i-link", link || "https://");
+    $("i-link").className = link ? "" : "dd-ph";
+  }
+
+  function select(index, keepTime) {
+    var p = profiles[index];
+    if (!keepTime) startedAt = Date.now();
+    current = index;
+    all(".dd-prof").forEach(function (b, i) {
+      b.classList.toggle("on", i === index);
+      b.setAttribute("aria-pressed", String(i === index));
+    });
+    all(".dd-row2[role=radio]").forEach(function (b, i) {
+      b.classList.toggle("on", i === index);
+      b.setAttribute("aria-checked", String(i === index));
+    });
+    set("w-title", p.title);
+    set("w-type", p.type);
+    ["name", "details", "state"].forEach(function (k) {
+      set("w-" + k, p[k]);
+      set("w-" + k + "-left", String(128 - p[k].length));
+      set("p-" + k, p[k]);
+      set("k-" + k, p[k]);
+      set("t-" + k, p[k]);
+    });
+    set("p-verb", p.verb);
+    set("k-verb", p.verb);
+    set("t-verb", p.verb);
+    img("w-large", p.large);
+    img("p-large", p.large);
+    img("k-large", p.large);
+    img("t-img", p.large);
+    img("w-small", p.small);
+    img("p-small", p.small);
+    img("k-small", p.small);
+    set(
+      "w-btn-help",
+      p.button ? format(strings.buttonsSome, { b: p.button }) : strings.buttonsNone,
+    );
+    ["p-btn", "k-btn"].forEach(function (id) {
+      set(id, p.button);
+      $(id).hidden = !p.button;
+    });
+    if (!p.button && part === "buttons") part = "details";
+    set("t-q", p.details);
+    set("t-q-left", String(128 - p.details.length));
+    set("t-status", on ? format(strings.onAir, { p: p.title }) : strings.offAir);
+    set("t-off-help", format(strings.offHelp, { p: p.title }));
+    renderInspector();
     tick();
   }
 
-  if (keys.length && card.timer) {
-    keys.forEach(function (key, i) {
-      key.addEventListener("click", function () {
+  function setTab(tab) {
+    all(".dd-tab").forEach(function (b) {
+      b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === tab));
+    });
+    $("w-fields").hidden = tab !== "fields";
+    $("w-card").hidden = tab !== "card";
+  }
+
+  function setOn(value) {
+    on = value;
+    if (on) startedAt = Date.now();
+    $("t-switch").setAttribute("aria-checked", String(on));
+    $("tray-demo").classList.toggle("off", !on);
+    $("t-on").hidden = !on;
+    $("t-off").hidden = on;
+    select(current, true);
+  }
+
+  // The window is drawn at its real size (1200 x 760) and scaled to the page.
+  function fit() {
+    var shot = $("shot");
+    if (shot && win) win.style.setProperty("--k", String(Math.min(1, shot.clientWidth / 1200)));
+  }
+
+  if (win) {
+    all(".dd-prof").forEach(function (b, i) {
+      b.addEventListener("click", function () {
         select(i);
       });
     });
-    // The timer only runs while the page is visible.
+    all(".dd-row2[role=radio]").forEach(function (b, i) {
+      b.addEventListener("click", function () {
+        select(i);
+      });
+    });
+    all(".dd-tab").forEach(function (b) {
+      b.addEventListener("click", function () {
+        setTab(b.getAttribute("data-tab"));
+      });
+    });
+    all(".dd-pick").forEach(function (b) {
+      b.addEventListener("click", function () {
+        part = b.getAttribute("data-part");
+        renderInspector();
+      });
+    });
+    all(".dd-seg button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        style = b.getAttribute("data-ls");
+        win.classList.toggle("ls-c", style === "c");
+        select(current, true);
+      });
+    });
+    all("#i-grid button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        profiles[current].large = b.getAttribute("data-topic");
+        all(".dd-row2[role=radio] img")[current].src = libSrc(profiles[current].large, "k");
+        select(current, true);
+      });
+    });
+    $("t-switch").addEventListener("click", function () {
+      setOn(!on);
+    });
+    fit();
+    window.addEventListener("resize", fit);
     var timerId = setInterval(tick, 1000);
     document.addEventListener("visibilitychange", function () {
       clearInterval(timerId);
@@ -232,16 +376,6 @@
         timerId = setInterval(tick, 1000);
       }
     });
+    select(0, true);
   }
-
-  // Remember an explicit language choice so the auto-redirect stops.
-  Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (a) {
-    a.addEventListener("click", function () {
-      try {
-        localStorage.setItem("pd-lang", a.getAttribute("data-lang"));
-      } catch (e) {
-        // Ignore: the choice just will not be remembered.
-      }
-    });
-  });
 })();

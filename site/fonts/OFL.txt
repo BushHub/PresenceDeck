@@ -6,8 +6,14 @@ Inter, Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/in
 jetbrains-mono-400.woff2
 JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
+unbounded-latin-700.woff2, unbounded-cyrillic-700.woff2
+Unbounded, Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+
+onest-latin.woff2, onest-cyrillic.woff2
+Onest, Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
 The files are subsets (Latin and Cyrillic) converted to WOFF2.
-Both fonts are licensed under the SIL Open Font License, Version 1.1:
+All fonts are licensed under the SIL Open Font License, Version 1.1:
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

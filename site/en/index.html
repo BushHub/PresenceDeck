@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-base="../">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PresenceDeck — your own Discord activity</title>
+    <title>PresenceDeck — custom Discord activity</title>
     <meta
       name="description"
-      content="Build your own Discord activity: text, an image, a timer and buttons. Several profiles, a live preview and switching from the tray. Free and open source."
+      content="Build your own Discord activity: text, image, timer and buttons. Several profiles and switching from the tray. Free and open source."
     />
-    <meta name="theme-color" content="#2a2833" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#e6e5eb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111015" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f3f7" media="(prefers-color-scheme: light)" />
     <link rel="canonical" href="https://bushhub.github.io/PresenceDeck/en/" />
     <link rel="alternate" hreflang="ru" href="https://bushhub.github.io/PresenceDeck/" />
     <link rel="alternate" hreflang="en" href="https://bushhub.github.io/PresenceDeck/en/" />
@@ -19,19 +19,20 @@
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
     <link
       rel="preload"
-      href="../fonts/inter-display-700.woff2"
+      href="../fonts/unbounded-latin-700.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../dd.css" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PresenceDeck" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:title" content="PresenceDeck — your own Discord activity" />
+    <meta property="og:title" content="PresenceDeck — custom Discord activity" />
     <meta
       property="og:description"
-      content="Build your own Discord activity: text, an image, a timer and buttons. Several profiles, a live preview and switching from the tray. Free and open source."
+      content="Build your own Discord activity: text, image, timer and buttons. Several profiles and switching from the tray. Free and open source."
     />
     <meta property="og:url" content="https://bushhub.github.io/PresenceDeck/en/" />
     <meta property="og:image" content="https://bushhub.github.io/PresenceDeck/assets/og.png" />
@@ -43,284 +44,1056 @@
   <body>
     <header class="wrap top">
       <a class="brand" href="./"
-        ><img src="../assets/logo.svg" alt="" width="32" height="32" />PresenceDeck</a
+        ><img src="../assets/logo.svg" alt="" width="44" height="44" />PresenceDeck</a
       >
-      <nav class="nav">
-        <a class="gh" href="https://github.com/BushHub/PresenceDeck">GitHub</a>
-        <a href="../" hreflang="ru" lang="ru" data-lang="ru" aria-current="false">RU</a>
-        <a href="./" hreflang="en" lang="en" data-lang="en" aria-current="true">EN</a>
+      <nav class="links" aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#plans">Plans</a>
+        <a href="#community">Community</a>
       </nav>
+      <div class="side">
+        <div class="lang">
+          <a href="../" hreflang="ru" lang="ru" data-lang="ru">RU</a
+          ><a href="./" aria-current="true" data-lang="en">EN</a>
+        </div>
+        <a class="icon gh" href="https://github.com/BushHub/PresenceDeck" aria-label="GitHub"
+          ><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+            /></svg
+        ></a>
+        <a class="btn btn-main btn-sm" href="#top-download">Download</a>
+      </div>
     </header>
 
     <main>
       <section class="wrap hero">
-        <div>
-          <h1>Your own Discord activity</h1>
-          <p class="lead">
-            Build a card from text, an image, a timer and buttons. Save several profiles and switch
-            between them with one press, like keys.
+        <h1>Custom Discord activity</h1>
+        <p class="lead">
+          Build the card your friends see: text, image, timer and buttons. Keep several profiles and
+          switch them in the window or from the tray.
+        </p>
+        <div class="actions" id="top-download">
+          <a class="btn btn-main" id="dl" href="https://github.com/BushHub/PresenceDeck/releases"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 15V3" />
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m7 10 5 5 5-5" /></svg
+            ><span id="dl-label">Download</span></a
+          >
+          <a class="btn btn-alt" href="https://github.com/BushHub/PresenceDeck"
+            ><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+              /></svg
+            >GitHub</a
+          >
+        </div>
+        <p class="dl-meta" id="dl-meta">Free for Windows, macOS and Linux</p>
+        <p class="dl-other" id="dl-other"></p>
+
+        <div class="shot" id="shot">
+          <div class="dd win" id="win">
+            <div class="dd-title">
+              <div class="dd-app">
+                <img src="../assets/logo.svg" alt="" width="15" height="15" /><span
+                  >PresenceDeck</span
+                >
+              </div>
+              <div class="dd-ctl" aria-hidden="true">
+                <span
+                  ><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M3 8c0-.28.22-.5.5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8" /></svg
+                ></span>
+                <span
+                  ><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                    <path
+                      d="M2 4.5A2.5 2.5 0 0 1 4.5 2h7A2.5 2.5 0 0 1 14 4.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 11.5zM4.5 3C3.67 3 3 3.67 3 4.5v7c0 .83.67 1.5 1.5 1.5h7c.83 0 1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5z"
+                    /></svg
+                ></span>
+                <span
+                  ><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <path
+                      d="m2.59 2.72.06-.07a.5.5 0 0 1 .63-.06l.07.06L8 7.29l4.65-4.64a.5.5 0 0 1 .7.7L8.71 8l4.64 4.65c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L8 8.71l-4.65 4.64a.5.5 0 0 1-.7-.7L7.29 8 2.65 3.35a.5.5 0 0 1-.06-.63l.06-.07z"
+                    /></svg
+                ></span>
+              </div>
+            </div>
+            <div class="dd-body">
+              <nav class="dd-side" aria-label="Profiles in the app window">
+                <div class="dd-grp">Profiles</div>
+                <button class="dd-nav dd-prof on" type="button" aria-pressed="true">
+                  <span>Work</span><i></i>
+                </button>
+                <button class="dd-nav dd-prof" type="button" aria-pressed="false">
+                  <span>Evening</span><i></i>
+                </button>
+                <button class="dd-nav dd-prof" type="button" aria-pressed="false">
+                  <span>Music</span><i></i>
+                </button>
+                <button class="dd-nav dd-prof" type="button" aria-pressed="false">
+                  <span>Study</span><i></i>
+                </button>
+                <div class="dd-nav dd-dim" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                      d="M10 2.25c.41 0 .75.34.75.75v6.25H17a.75.75 0 0 1 0 1.5h-6.25V17a.75.75 0 0 1-1.5 0v-6.25H3a.75.75 0 0 1 0-1.5h6.25V3c0-.41.34-.75.75-.75"
+                    /></svg
+                  >New profile
+                </div>
+                <div class="dd-hr dd-hr-side"></div>
+                <div class="dd-grp">App</div>
+                <div class="dd-nav" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                      d="M6 3a3 3 0 0 0-3 3v6q.01.99.55 1.74L7.6 9.7a2 2 0 0 1 2.82 0l4.04 4.03q.53-.77.55-1.74V6a3 3 0 0 0-3-3zm6.5 3.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m1.24 7.95L9.7 10.4a1 1 0 0 0-1.42 0l-4.03 4.04q.76.53 1.74.55h6q.99-.01 1.74-.55M5.76 16A3 3 0 0 0 8 17h4.5a4.5 4.5 0 0 0 4.5-4.5V8a3 3 0 0 0-1-2.24v6.74q0 .18-.02.36A3.5 3.5 0 0 1 12.5 16z"
+                    /></svg
+                  >Picture library
+                </div>
+                <div class="dd-nav" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                      d="M3 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v1H4v7c0 1.1.9 2 2 2h1v1H6a3 3 0 0 1-3-3zm11.75 2C13.78 8 13 8.78 13 9.75V13H9.75C8.78 13 8 13.78 8 14.75v2.5c0 .97.78 1.75 1.75 1.75h6.75a2.5 2.5 0 0 0 2.5-2.5V9.75C19 8.78 18.22 8 17.25 8zM18 16.5c0 .83-.67 1.5-1.5 1.5H14v-4h4zm-4-6.75c0-.41.34-.75.75-.75h2.5c.41 0 .75.34.75.75V13h-4zM9.75 14H13v4H9.75a.75.75 0 0 1-.75-.75v-2.5c0-.41.34-.75.75-.75"
+                    /></svg
+                  >Your own app
+                </div>
+                <div class="dd-nav" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                      d="M1.91 7.38A8.5 8.5 0 0 1 3.7 4.3a.5.5 0 0 1 .54-.13l1.92.68a1 1 0 0 0 1.32-.76l.36-2a.5.5 0 0 1 .4-.4 9 9 0 0 1 3.55 0q.32.08.38.4l.37 2a1 1 0 0 0 1.32.76l1.92-.68a.5.5 0 0 1 .54.13 8.5 8.5 0 0 1 1.78 3.08q.08.31-.15.54l-1.56 1.32a1 1 0 0 0 0 1.52l1.56 1.32a.5.5 0 0 1 .15.54 8.5 8.5 0 0 1-1.78 3.08.5.5 0 0 1-.54.13l-1.92-.68a1 1 0 0 0-1.32.76l-.37 2a.5.5 0 0 1-.38.4 8.5 8.5 0 0 1-3.56 0 .5.5 0 0 1-.39-.4l-.36-2a1 1 0 0 0-1.32-.76l-1.92.68a.5.5 0 0 1-.54-.13 8.5 8.5 0 0 1-1.78-3.08.5.5 0 0 1 .15-.54l1.56-1.32a1 1 0 0 0 0-1.52L2.06 7.92a.5.5 0 0 1-.15-.54M8 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0"
+                    /></svg
+                  >Settings
+                </div>
+                <div class="dd-nav" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                      d="M7.01 3c.33 0 .62.23.71.55l2.82 10.07 2.24-7.1a.75.75 0 0 1 1.4-.07L15.5 9.5h1.76a.75.75 0 0 1 0 1.5H15a.8.8 0 0 1-.69-.45l-.7-1.65-2.4 7.58a.75.75 0 0 1-1.43-.03L6.97 6.41l-1.25 4.06A.75.75 0 0 1 5 11H2.75a.75.75 0 0 1 0-1.5h1.7l1.83-5.97c.1-.32.4-.53.73-.53"
+                    /></svg
+                  >Diagnostics
+                </div>
+                <div class="dd-user" aria-hidden="true">
+                  <span class="dd-ava">B<i></i></span>
+                  <span class="dd-uname"><b>bush_player</b><small>Discord connected</small></span>
+                </div>
+              </nav>
+
+              <div class="dd-main">
+                <div class="dd-head">
+                  <div class="dd-h1row">
+                    <b class="dd-h1" id="w-title">Work</b>
+                    <span class="dd-live"
+                      ><i></i>Live <span class="dd-num" id="w-live">12:34</span></span
+                    >
+                    <span class="dd-b dd-b-sec dd-stop" aria-hidden="true"
+                      ><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                        <path
+                          d="M4.5 3C3.67 3 3 3.67 3 4.5v11c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-11c0-.83-.67-1.5-1.5-1.5z"
+                        /></svg
+                      >Stop</span
+                    >
+                  </div>
+                  <div class="dd-tabs" role="tablist" aria-label="Editor mode">
+                    <button
+                      class="dd-tab"
+                      type="button"
+                      role="tab"
+                      aria-selected="true"
+                      data-tab="fields"
+                    >
+                      Fields
+                    </button>
+                    <button
+                      class="dd-tab"
+                      type="button"
+                      role="tab"
+                      aria-selected="false"
+                      data-tab="card"
+                    >
+                      Card
+                    </button>
+                  </div>
+                </div>
+
+                <div class="dd-fields" id="w-fields">
+                  <div class="dd-form" aria-hidden="true">
+                    <div class="dd-f">
+                      <span class="dd-lab">Activity type</span
+                      ><span class="dd-sel"
+                        ><span id="w-type">Playing</span
+                        ><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                          <path
+                            d="M15.8 7.73c.28.3.27.78-.03 1.06l-5.25 5a.75.75 0 0 1-1.04 0l-5.25-5a.75.75 0 0 1 1.04-1.08L10 12.2l4.73-4.5a.75.75 0 0 1 1.06.02"
+                          /></svg
+                      ></span>
+                    </div>
+                    <div class="dd-f">
+                      <span class="dd-lab">Name</span
+                      ><span class="dd-in"
+                        ><span id="w-name">Visual Studio Code</span
+                        ><small id="w-name-left">110</small></span
+                      ><span class="dd-help"
+                        >Shown in bold on the card and next to your name in the member list.</span
+                      >
+                    </div>
+                    <div class="dd-2">
+                      <div class="dd-f">
+                        <span class="dd-lab">Details</span
+                        ><span class="dd-in"
+                          ><span id="w-details">Writing the core in Rust</span
+                          ><small id="w-details-left">111</small></span
+                        >
+                      </div>
+                      <div class="dd-f">
+                        <span class="dd-lab">State</span
+                        ><span class="dd-in"
+                          ><span id="w-state">feature/discord-ipc</span
+                          ><small id="w-state-left">109</small></span
+                        >
+                      </div>
+                    </div>
+                    <div class="dd-hr"></div>
+                    <div class="dd-f dd-f-img">
+                      <span class="dd-lab">Images</span>
+                      <div class="dd-imgs">
+                        <img
+                          data-lib
+                          class="dd-tile"
+                          id="w-large"
+                          src="../lib/code.svg"
+                          alt=""
+                          width="48"
+                          height="48"
+                        />
+                        <span class="dd-b dd-b-go">Change large</span>
+                        <span class="dd-b dd-b-ghost">Remove</span>
+                        <span class="dd-vr"></span>
+                        <img
+                          data-lib
+                          class="dd-tile dd-round"
+                          id="w-small"
+                          src="../lib/coffee.svg"
+                          alt=""
+                          width="32"
+                          height="32"
+                        />
+                        <span class="dd-b dd-b-sec">Change small</span>
+                      </div>
+                    </div>
+                    <div class="dd-hr"></div>
+                    <div class="dd-row">
+                      <div>
+                        <span class="dd-lab">Show time</span
+                        ><span class="dd-help">Time since the profile was turned on.</span>
+                      </div>
+                      <span class="dd-sw" aria-checked="true"><i></i><b></b></span>
+                    </div>
+                    <div class="dd-row">
+                      <div>
+                        <span class="dd-lab">Buttons under the card</span
+                        ><span class="dd-help" id="w-btn-help">1 of 2: “Repository”</span>
+                      </div>
+                      <span class="dd-b dd-b-sec">Edit</span>
+                    </div>
+                  </div>
+
+                  <div class="dd-preview">
+                    <span class="dd-lab">Preview</span>
+                    <div class="dd-pop" aria-live="polite">
+                      <div class="dd-banner"></div>
+                      <div class="dd-pop-in">
+                        <span class="dd-ava dd-ava-xl">B<i></i></span>
+                        <div class="dd-who"><b>bush_player</b><span>bush_player</span></div>
+                        <div class="dd-act">
+                          <span class="dd-verb" id="p-verb">Playing</span>
+                          <div class="dd-act-row">
+                            <span class="dd-pic"
+                              ><img
+                                data-lib
+                                id="p-large"
+                                src="../lib/code.svg"
+                                alt=""
+                                width="60"
+                                height="60" /><img
+                                data-lib
+                                class="dd-badge"
+                                id="p-small"
+                                src="../lib/coffee.svg"
+                                alt=""
+                                width="20"
+                                height="20"
+                            /></span>
+                            <div class="dd-lines">
+                              <b id="p-name">Visual Studio Code</b
+                              ><span id="p-details">Writing the core in Rust</span
+                              ><span id="p-state">feature/discord-ipc</span
+                              ><span class="dd-num dd-t2" id="p-timer">12:34</span>
+                            </div>
+                          </div>
+                          <span class="dd-cbtn" id="p-btn">Repository</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="dd-cardmode" id="w-card" hidden>
+                  <div class="dd-stage">
+                    <div class="dd-pop dd-pop-lg">
+                      <div class="dd-banner"></div>
+                      <div class="dd-pop-in">
+                        <div class="dd-who-row">
+                          <span class="dd-ava dd-ava-lg">B<i></i></span><b>bush_player</b>
+                        </div>
+                        <div class="dd-act">
+                          <span class="dd-verb" id="k-verb">Playing</span>
+                          <div class="dd-act-row">
+                            <button
+                              class="dd-pick dd-pic"
+                              type="button"
+                              data-part="image"
+                              aria-label="Large image"
+                            >
+                              <img
+                                data-lib
+                                id="k-large"
+                                src="../lib/code.svg"
+                                alt=""
+                                width="72"
+                                height="72"
+                              /><img
+                                data-lib
+                                class="dd-badge"
+                                id="k-small"
+                                src="../lib/coffee.svg"
+                                alt=""
+                                width="22"
+                                height="22"
+                              />
+                            </button>
+                            <div class="dd-lines">
+                              <button class="dd-pick dd-pt" type="button" data-part="name">
+                                <b id="k-name">Visual Studio Code</b>
+                              </button>
+                              <button
+                                class="dd-pick dd-pt on"
+                                type="button"
+                                data-part="details"
+                                id="k-details"
+                              >
+                                Writing the core in Rust
+                              </button>
+                              <button
+                                class="dd-pick dd-pt"
+                                type="button"
+                                data-part="state"
+                                id="k-state"
+                              >
+                                feature/discord-ipc
+                              </button>
+                              <span class="dd-num dd-t3" id="k-timer">12:34 elapsed</span>
+                            </div>
+                          </div>
+                          <button
+                            class="dd-pick dd-cbtn"
+                            type="button"
+                            data-part="buttons"
+                            id="k-btn"
+                          >
+                            Repository
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="dd-help">Click a part of the card to change it</span>
+                  </div>
+                  <div class="dd-insp" aria-live="polite">
+                    <div id="i-text">
+                      <b class="dd-insp-h" id="i-title">Details</b>
+                      <div class="dd-f">
+                        <span class="dd-lab">Text</span
+                        ><span class="dd-in"
+                          ><span id="i-value">Writing the core in Rust</span
+                          ><small id="i-left">111</small></span
+                        ><span class="dd-help" id="i-help">The first line under the name.</span>
+                      </div>
+                      <div class="dd-f" id="i-link-f">
+                        <span class="dd-lab">Link on click</span
+                        ><span class="dd-in"><span id="i-link" class="dd-ph">https://</span></span>
+                      </div>
+                    </div>
+                    <div id="i-image" hidden>
+                      <b class="dd-insp-h">Large image</b>
+                      <div class="dd-f">
+                        <span class="dd-lab">Source</span
+                        ><span class="dd-sel"
+                          ><span>PresenceDeck library</span
+                          ><svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                            <path
+                              d="M15.8 7.73c.28.3.27.78-.03 1.06l-5.25 5a.75.75 0 0 1-1.04 0l-5.25-5a.75.75 0 0 1 1.04-1.08L10 12.2l4.73-4.5a.75.75 0 0 1 1.06.02"
+                            /></svg
+                        ></span>
+                      </div>
+                      <div class="dd-seg" role="radiogroup" aria-label="Library style">
+                        <button type="button" role="radio" aria-checked="true" data-ls="k">
+                          Keys</button
+                        ><button type="button" role="radio" aria-checked="false" data-ls="b">
+                          Patches</button
+                        ><button type="button" role="radio" aria-checked="false" data-ls="c">
+                          Pixels
+                        </button>
+                      </div>
+                      <div class="dd-grid" id="i-grid" role="radiogroup" aria-label="Image">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Code"
+                          data-topic="code"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="code"
+                            src="../lib/code.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Games"
+                          data-topic="game"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="game"
+                            src="../lib/game.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Music"
+                          data-topic="music"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="music"
+                            src="../lib/music.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Study"
+                          data-topic="study"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="study"
+                            src="../lib/study.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Movie"
+                          data-topic="movie"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="movie"
+                            src="../lib/movie.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Break"
+                          data-topic="coffee"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="coffee"
+                            src="../lib/coffee.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Sleeping"
+                          data-topic="sleep"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="sleep"
+                            src="../lib/sleep.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="false"
+                          aria-label="Away"
+                          data-topic="afk"
+                        >
+                          <img
+                            class="lib"
+                            data-topic="afk"
+                            src="../lib/afk.svg"
+                            alt=""
+                            width="62"
+                            height="62"
+                          />
+                        </button>
+                      </div>
+                      <div class="dd-hr"></div>
+                      <div class="dd-f">
+                        <span class="dd-lab">Hover text</span
+                        ><span class="dd-in"
+                          ><span id="i-hover">Rust + Tauri</span
+                          ><small id="i-hover-left">116</small></span
+                        >
+                      </div>
+                      <div class="dd-f">
+                        <span class="dd-lab">Link on click</span
+                        ><span class="dd-in"><span class="dd-ph">https://</span></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="dd-bar" aria-hidden="true">
+                  <span>Changes go to Discord in <span class="dd-num">9 s</span></span>
+                  <span class="dd-b dd-b-ghost">Undo</span>
+                  <span class="dd-b dd-b-go dd-send"
+                    ><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                      <path
+                        d="M2.72 2.05a.5.5 0 0 0-.7.58l1.5 5.62q.09.3.4.36l6.85 1.14c.28.05.28.45 0 .5l-6.85 1.14a.5.5 0 0 0-.4.36l-1.5 5.62a.5.5 0 0 0 .7.58l15-7.5a.5.5 0 0 0 0-.9z"
+                      /></svg
+                    >Send now</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap sec" id="features">
+        <div class="sec-head">
+          <h2>What it does</h2>
+          <p>Everything Discord lets you show in an activity, in one window.</p>
+        </div>
+        <div class="bento">
+          <div class="tile s4">
+            <div>
+              <h3>Pictures from the library or a link</h3>
+              <p>
+                Three built-in sets: Keys, Patches and Pixels. They work right away, without your
+                own app in the Developer Portal. A link to a PNG or GIF works too, and you can add a
+                small badge in the corner.
+              </p>
+            </div>
+            <div class="lib">
+              <img src="../lib/game.svg" alt="" width="64" height="64" /><img
+                src="../lib/music.svg"
+                alt=""
+                width="64"
+                height="64"
+              /><img src="../lib/code.svg" alt="" width="64" height="64" /><img
+                src="../lib/study.svg"
+                alt=""
+                width="64"
+                height="64"
+              /><img src="../lib/b-movie.svg" alt="" width="64" height="64" /><img
+                src="../lib/b-coffee.svg"
+                alt=""
+                width="64"
+                height="64"
+              /><img src="../lib/b-art.svg" alt="" width="64" height="64" /><img
+                class="px"
+                src="../lib/c-sleep.svg"
+                alt=""
+                width="64"
+                height="64"
+              /><img class="px" src="../lib/c-afk.svg" alt="" width="64" height="64" /><img
+                class="px"
+                src="../lib/c-stream.svg"
+                alt=""
+                width="64"
+                height="64"
+              />
+            </div>
+          </div>
+          <div class="tile s2">
+            <div>
+              <h3>Any type</h3>
+              <p>And your own title instead of the app name.</p>
+            </div>
+            <div class="types">
+              <span class="on">Playing</span><span>Listening to</span><span>Watching</span
+              ><span>Competing in</span>
+            </div>
+          </div>
+          <div class="tile s3">
+            <div>
+              <h3>Timer</h3>
+              <p>Time elapsed, a countdown, or start and end with a progress bar.</p>
+            </div>
+            <div>
+              <div class="clock">12:48</div>
+              <div class="track" style="margin-top: 12px"><i></i>40:00</div>
+            </div>
+          </div>
+          <div class="tile s3">
+            <div>
+              <h3>Buttons and links</h3>
+              <p>Up to two buttons. Lines and pictures can have links too.</p>
+            </div>
+            <div class="pills"><span>Our server</span><span>Watch stream</span></div>
+          </div>
+          <div class="tile s3">
+            <div>
+              <h3>Edit right on the card</h3>
+              <p>In Card mode, click a line or picture and change it in place.</p>
+            </div>
+            <div class="mini">
+              <span class="line"><b>Visual Studio Code</b></span
+              ><span class="line pick">Writing the core in Rust</span
+              ><span class="line">feature/discord-ipc</span><span class="tip">Details</span>
+            </div>
+          </div>
+          <div class="tile s3">
+            <div>
+              <h3>Party</h3>
+              <p>Show how many slots in your lobby are taken, so friends know if there's room.</p>
+            </div>
+            <div class="party">
+              <i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><b>3 of 5</b>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap sec tray-sec" id="tray">
+        <div class="tray-text">
+          <h2>Everything you need in the tray</h2>
+          <p>
+            Click the icon next to the clock: it shows the current activity, a “Details right now”
+            line and your profiles. The app window stays closed and uses no memory.
           </p>
-          <div class="cta">
-            <a class="key" id="dl" href="https://github.com/BushHub/PresenceDeck/releases/latest">
-              <span class="led" aria-hidden="true"></span>
-              <span id="dl-label">Download</span>
-            </a>
-            <p class="dl-meta" id="dl-meta">Windows, macOS and Linux</p>
-            <p class="dl-other" id="dl-other"></p>
-            <p class="notice" id="dl-notice" hidden>
-              Version 1.0 is still in development. For now the button downloads the previous
-              version, BushPresence for Windows.
-            </p>
-          </div>
+          <p>
+            The switch at the top hides the activity without deleting the profile. Turn it back on
+            and Discord shows it right away.
+          </p>
         </div>
-
-        <div>
-          <div class="deck">
-            <div class="card" aria-live="polite">
-              <div class="card-head">
-                <span class="avatar" aria-hidden="true"></span>
-                <div>
-                  <div class="nick">bush_player</div>
-                  <div class="verb" id="c-verb">Playing</div>
-                </div>
+        <div class="dd desk" id="tray-demo">
+          <div class="dd-tray" role="group" aria-label="Tray panel">
+            <div class="dd-tray-head">
+              <img src="../assets/logo.svg" alt="" width="20" height="20" />
+              <div class="dd-tray-name">
+                <b>PresenceDeck</b
+                ><span><i id="t-led"></i><span id="t-status">Live · Work</span></span>
               </div>
-              <div class="act">
-                <div class="tile" id="c-tile" aria-hidden="true">
-                  <svg
-                    width="46"
-                    height="46"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <line x1="6" x2="10" y1="11" y2="11" />
-                    <line x1="8" x2="8" y1="9" y2="13" />
-                    <line x1="15" x2="15.01" y1="12" y2="12" />
-                    <line x1="18" x2="18.01" y1="10" y2="10" />
-                    <path
-                      d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <div class="act-name" id="c-name">Ranked with the squad</div>
-                  <div class="act-line" id="c-details">Map two, leading 1–0</div>
-                  <div class="act-line" id="c-state">In a party, 3 of 5</div>
-                  <div class="timer" id="c-timer">00:00 elapsed</div>
-                </div>
-              </div>
-              <span class="card-btn" id="c-btn" hidden></span>
-            </div>
-            <div class="pad" role="group" aria-label="Profiles">
-              <button class="key" type="button" aria-pressed="true">
-                <span class="dot" aria-hidden="true"></span>
-                <span class="glyph"
-                  ><svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <line x1="6" x2="10" y1="11" y2="11" />
-                    <line x1="8" x2="8" y1="9" y2="13" />
-                    <line x1="15" x2="15.01" y1="12" y2="12" />
-                    <line x1="18" x2="18.01" y1="10" y2="10" />
-                    <path
-                      d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"
-                    /></svg
-                ></span>
-                <span class="name">Game</span>
-              </button>
-              <button class="key" type="button" aria-pressed="false">
-                <span class="dot" aria-hidden="true"></span>
-                <span class="glyph"
-                  ><svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
-                    /></svg
-                ></span>
-                <span class="name">Music</span>
-              </button>
-              <button class="key" type="button" aria-pressed="false">
-                <span class="dot" aria-hidden="true"></span>
-                <span class="glyph"
-                  ><svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M16.247 7.761a6 6 0 0 1 0 8.478" />
-                    <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />
-                    <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
-                    <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
-                    <circle cx="12" cy="12" r="2" /></svg
-                ></span>
-                <span class="name">Stream</span>
-              </button>
-              <button class="key" type="button" aria-pressed="false">
-                <span class="dot" aria-hidden="true"></span>
-                <span class="glyph"
-                  ><svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M10 2v2" />
-                    <path d="M14 2v2" />
-                    <path
-                      d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"
-                    />
-                    <path d="M6 2v2" /></svg
-                ></span>
-                <span class="name">Away</span>
+              <button
+                class="dd-sw"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                aria-label="Show activity"
+                id="t-switch"
+              >
+                <i></i><b></b>
               </button>
             </div>
+            <div class="dd-tray-now">
+              <div id="t-on">
+                <span class="dd-verb" id="t-verb">Playing</span>
+                <div class="dd-act-row">
+                  <img
+                    class="dd-tile"
+                    id="t-img"
+                    src="../lib/code.svg"
+                    alt=""
+                    width="52"
+                    height="52"
+                  />
+                  <div class="dd-lines">
+                    <b id="t-name">Visual Studio Code</b
+                    ><span id="t-details">Writing the core in Rust</span
+                    ><span class="dd-t2" id="t-state">feature/discord-ipc</span
+                    ><span class="dd-num dd-t3" id="t-timer">12:34 elapsed</span>
+                  </div>
+                </div>
+              </div>
+              <div id="t-off" hidden>
+                <b class="dd-off-h">Activity hidden</b>
+                <span class="dd-help" id="t-off-help"
+                  >Profile “Work” is saved. Turn it on and Discord shows it right away.</span
+                >
+              </div>
+            </div>
+            <div class="dd-tray-q">
+              <span class="dd-lab">Details right now</span>
+              <span class="dd-in"
+                ><span id="t-q">Writing the core in Rust</span
+                ><small id="t-q-left">111</small></span
+              >
+              <span class="dd-help">Enter sends it to Discord. The profile stays as it is.</span>
+            </div>
+            <div class="dd-hr"></div>
+            <div class="dd-tray-list" role="radiogroup" aria-label="Profiles in the tray">
+              <span class="dd-grp">Profiles</span>
+              <button class="dd-row2 on" type="button" role="radio" aria-checked="true">
+                <img src="../lib/code.svg" alt="" width="24" height="24" /><span>Work</span
+                ><svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7.03 13.9 3.56 10a.75.75 0 0 0-1.12 1l4 4.5c.29.32.79.34 1.09.03l10.5-10.5a.75.75 0 0 0-1.06-1.06z"
+                  />
+                </svg>
+              </button>
+              <button class="dd-row2" type="button" role="radio" aria-checked="false">
+                <img src="../lib/movie.svg" alt="" width="24" height="24" /><span>Evening</span
+                ><svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7.03 13.9 3.56 10a.75.75 0 0 0-1.12 1l4 4.5c.29.32.79.34 1.09.03l10.5-10.5a.75.75 0 0 0-1.06-1.06z"
+                  />
+                </svg>
+              </button>
+              <button class="dd-row2" type="button" role="radio" aria-checked="false">
+                <img src="../lib/music.svg" alt="" width="24" height="24" /><span>Music</span
+                ><svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7.03 13.9 3.56 10a.75.75 0 0 0-1.12 1l4 4.5c.29.32.79.34 1.09.03l10.5-10.5a.75.75 0 0 0-1.06-1.06z"
+                  />
+                </svg>
+              </button>
+              <button class="dd-row2" type="button" role="radio" aria-checked="false">
+                <img src="../lib/study.svg" alt="" width="24" height="24" /><span>Study</span
+                ><svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7.03 13.9 3.56 10a.75.75 0 0 0-1.12 1l4 4.5c.29.32.79.34 1.09.03l10.5-10.5a.75.75 0 0 0-1.06-1.06z"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div class="dd-hr"></div>
+            <div class="dd-tray-list" aria-hidden="true">
+              <span class="dd-row2"
+                ><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                  <path
+                    d="M6.25 4.5c-.97 0-1.75.78-1.75 1.75v7.5c0 .97.78 1.75 1.75 1.75h7.5c.97 0 1.75-.78 1.75-1.75v-2a.75.75 0 0 1 1.5 0v2c0 1.8-1.46 3.25-3.25 3.25h-7.5A3.25 3.25 0 0 1 3 13.75v-7.5C3 4.450 4.46 3 6.25 3h2a.75.75 0 0 1 0 1.5zm4.25-.75c0-.41.34-.75.75-.75h5c.41 0 .75.34.75.75v5a.75.75 0 0 1-1.5 0V5.56l-3.72 3.72a.75.75 0 1 1-1.06-1.06l3.72-3.72h-3.19a.75.75 0 0 1-.75-.75"
+                  /></svg
+                ><span>Open PresenceDeck</span></span
+              >
+              <span class="dd-row2"
+                ><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                  <path
+                    d="M11 3.5a.5.5 0 0 0-.58-.5l-7 1.08a.5.5 0 0 0-.42.49v10.86c0 .25.18.46.42.5l7 1.07a.5.5 0 0 0 .58-.5V10h5.17l-1 .87a.5.5 0 0 0 .66.76l2-1.75a.5.5 0 0 0 0-.76l-2-1.75a.5.5 0 1 0-.65.76l1 .87H11zm-2.5 7.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5m4 4.75H12v-5h1v4.5a.5.5 0 0 1-.5.5M12 8V4h.5c.28 0 .5.22.5.5V8z"
+                  /></svg
+                ><span>Quit</span></span
+              >
+            </div>
           </div>
-          <p class="hint">Press a key: this is how switching profiles works in the app.</p>
+          <div class="dd-task" aria-hidden="true">
+            <span class="dd-tray-icon"
+              ><svg width="18" height="18" viewBox="0 0 20 20">
+                <path
+                  fill="currentColor"
+                  fill-rule="evenodd"
+                  d="M5 2h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4zm-.5 4.5v4h4v-4zm6 .5v1.6h5V7zm0 3v1.6h3.5V10z"
+                /></svg
+              ><i id="t-icon-led"></i
+            ></span>
+            <span class="dd-clock">14:20<br />13.12.2026</span>
+          </div>
         </div>
       </section>
 
-      <section class="wrap steps">
-        <h2>How it works</h2>
-        <ol>
-          <li>
-            <span class="key num" aria-hidden="true">1</span>
-            <h3>Fill in the card</h3>
-            <p>
-              A name, two lines of text, an image from the set or a link, a timer and up to two
-              buttons. The preview shows the result right away.
-            </p>
-          </li>
-          <li>
-            <span class="key num" aria-hidden="true">2</span>
-            <h3>Save it as a profile</h3>
-            <p>Each card becomes its own profile. Make as many as you like.</p>
-          </li>
-          <li>
-            <span class="key num" aria-hidden="true">3</span>
-            <h3>Switch from the tray</h3>
-            <p>
-              Click the tray icon to open the profile panel. Discord updates your activity within
-              seconds.
-            </p>
-          </li>
-        </ol>
+      <section class="why">
+        <div class="wrap">
+          <h2>Why PresenceDeck</h2>
+          <ul class="facts">
+            <li>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m16 18 6-6-6-6" />
+                <path d="m8 6-6 6 6 6" />
+              </svg>
+              <div>
+                <b>Free and open source</b><span>GPL-3.0 license, everything is on GitHub.</span>
+              </div>
+            </li>
+            <li>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+                />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <div>
+                <b>No token</b
+                ><span>Only Discord's official local RPC. No account data needed.</span>
+              </div>
+            </li>
+            <li>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M14.086 18.412A2 2 0 0 1 12.67 19H5v-7.672a2 2 0 0 1 .586-1.414L11.75 3.75a6 6 0 1 1 8.49 8.49z"
+                />
+                <path d="M16 8 2 22" />
+                <path d="M17.488 15H9" />
+              </svg>
+              <div>
+                <b>Lightweight</b
+                ><span>Only a small core runs in the tray; the window doesn't stay in memory.</span>
+              </div>
+            </li>
+            <li>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                <path d="M8 16H3v5" />
+              </svg>
+              <div>
+                <b>Reconnects on its own</b
+                ><span>Restart Discord and the activity comes back.</span>
+              </div>
+            </li>
+            <li>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="20" height="14" x="2" y="3" rx="2" />
+                <path d="M8 21h8" />
+                <path d="M12 17v4" />
+              </svg>
+              <div>
+                <b>Windows, macOS and Linux</b><span>Including Discord from Flatpak and Snap.</span>
+              </div>
+            </li>
+            <li>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 8 6 6" />
+                <path d="m4 14 6-6 2-3" />
+                <path d="M2 5h12" />
+                <path d="M7 2h1" />
+                <path d="m22 22-5-10-5 10" />
+                <path d="M14 18h6" />
+              </svg>
+              <div>
+                <b>Russian and English</b><span>Language and theme follow your system.</span>
+              </div>
+            </li>
+          </ul>
+        </div>
       </section>
 
-      <section class="wrap more">
-        <h2>What else it does</h2>
-        <dl>
+      <section class="wrap sec" id="plans">
+        <div class="plans">
           <div>
-            <dt>No Developer Portal</dt>
-            <dd>
-              Works right away through the built-in app. You only need your own app for your own
-              icon.
-            </dd>
+            <span class="soon">Planned</span>
+            <h2>Scenarios that change your status for you</h2>
+            <ul>
+              <li>
+                <span
+                  ><b>Ready-made scenarios.</b> “Working” in the morning, a game in the evening,
+                  “Sleeping” at night, without a single click.</span
+                >
+              </li>
+              <li>
+                <span
+                  ><b>Your own scenarios.</b> Build them in the editor, share them as a file and
+                  import others'.</span
+                >
+              </li>
+              <li>
+                <span
+                  ><b>Scenarios as code.</b> For when the editor isn't enough: conditions,
+                  schedules, variables.</span
+                >
+              </li>
+              <li>
+                <span
+                  ><b>MCP connection.</b> Describe a scenario in words and your assistant builds
+                  it.</span
+                >
+              </li>
+            </ul>
           </div>
-          <div>
-            <dt>Every Discord field</dt>
-            <dd>
-              Activity type, images with hover text, links, party, a timer with start and end.
-            </dd>
+          <div class="code" aria-label="Sample scenario">
+            <div class="code-head">
+              <span>evening.js</span><span>format still under discussion</span>
+            </div>
+            <pre><span class="c">// Game in the evening, sleep at night</span>
+<span class="k">scenario</span>(<span class="s">"Evening"</span>, ({ at, when, show }) =&gt; {
+  <span class="k">at</span>(<span class="s">"19:00"</span>, () =&gt; <span class="k">show</span>(<span class="s">"Evening"</span>));
+  <span class="k">when</span>(<span class="k">app</span>(<span class="s">"game.exe"</span>).closed, () =&gt;
+    <span class="k">show</span>(<span class="s">"Away"</span>, { <span class="n">minutes</span>: <span class="n">15</span> }));
+  <span class="k">at</span>(<span class="s">"01:00"</span>, () =&gt; <span class="k">show</span>(<span class="s">"Sleeping"</span>));
+});</pre>
           </div>
-          <div>
-            <dt>Reconnects on its own</dt>
-            <dd>Restart Discord and your activity comes back by itself.</dd>
-          </div>
-          <div>
-            <dt>Barely uses memory</dt>
-            <dd>With the window in the tray, only a small core keeps running.</dd>
-          </div>
-          <div>
-            <dt>Safe</dt>
-            <dd>Only the official local RPC. The app never asks for your account token.</dd>
-          </div>
-          <div>
-            <dt>Open source</dt>
-            <dd>GPL-3.0 license, builds for Windows, macOS and Linux on GitHub.</dd>
-          </div>
-        </dl>
+        </div>
       </section>
 
-      <section class="wrap">
+      <section class="wrap" id="community">
         <div class="join">
           <div>
-            <h2>BushSquad community</h2>
-            <p>
-              Ask a question, suggest an idea or show off your card. Bugs are best reported in
-              GitHub Issues.
-            </p>
+            <h2>BUSH community</h2>
+            <p>News, answers to your questions and ideas for the next versions.</p>
+            <small
+              >Found a bug? Report it in
+              <a href="https://github.com/BushHub/PresenceDeck/issues">GitHub Issues</a>.</small
+            >
           </div>
-          <div class="socials">
-            <a class="key" href="https://discord.gg/ebush"
-              ><svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"
-                /></svg
-              >Discord</a
+          <div class="chan">
+            <a href="https://discord.gg/ebush"
+              ><span class="ic"
+                ><svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"
+                  /></svg
+              ></span>
+              <div><b>BUSH Discord server</b><span>Chat, help, show your cards</span></div></a
             >
-            <a class="key" href="https://t.me/bushsquad"
-              ><svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
-                /></svg
-              >Telegram</a
-            >
-            <a class="key" href="https://github.com/BushHub/PresenceDeck"
-              ><svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
-                /></svg
-              >GitHub</a
+            <a href="https://t.me/ebushnews"
+              ><span class="ic"
+                ><svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
+                  /></svg
+              ></span>
+              <div><b>BUSH NEWS on Telegram</b><span>News and updates</span></div></a
             >
           </div>
         </div>
@@ -328,60 +1101,102 @@
     </main>
 
     <footer class="wrap foot">
-      <p>
-        BushSquad, <a href="https://github.com/BushHub/PresenceDeck/blob/main/LICENSE">GPL-3.0</a>.
-        Formerly called BushPresence.
-      </p>
-      <p>Not affiliated with Discord Inc.</p>
+      <a class="brand" href="./"
+        ><img src="../assets/logo.svg" alt="" width="32" height="32" />PresenceDeck</a
+      >
+      <span>© 2026 BUSH</span>
+      <nav aria-label="Links">
+        <a href="https://github.com/BushHub/PresenceDeck">GitHub</a>
+        <a href="https://github.com/BushHub/PresenceDeck/releases">Releases</a>
+        <a href="https://github.com/BushHub/PresenceDeck/blob/main/LICENSE">GPL-3.0 license</a>
+      </nav>
     </footer>
 
     <script type="application/json" id="strings">
       {
         "download": "Download",
         "downloadFor": "Download for {os}",
-        "version": "Version {v}",
-        "legacyVersion": "BushPresence {v}",
-        "soon": "The {os} build arrives with version 1.0",
-        "platforms": "Windows, macOS and Linux",
+        "version": "Version {v}, free",
+        "soon": "A build for {os} is coming later",
+        "platforms": "Free for Windows, macOS and Linux",
         "mobile": "A desktop app for Windows, macOS and Linux",
-        "allReleases": "All releases",
+        "prerelease": "The first version is in development. Watch the releases on GitHub",
+        "allReleases": "All versions",
         "os": { "windows": "Windows", "macos": "macOS", "linux": "Linux" },
         "passed": "{t} elapsed",
         "left": "{t} left",
         "profiles": [
           {
+            "title": "Work",
+            "type": "Playing",
             "verb": "Playing",
-            "name": "Ranked with the squad",
-            "details": "Map two, leading 1–0",
-            "state": "In a party, 3 of 5",
-            "mode": "up",
+            "name": "Visual Studio Code",
+            "details": "Writing the core in Rust",
+            "state": "feature/discord-ipc",
+            "large": "code",
+            "small": "coffee",
+            "hover": "Rust + Tauri",
+            "button": "Repository"
+          },
+          {
+            "title": "Evening",
+            "type": "Watching",
+            "verb": "Watching",
+            "name": "Movie",
+            "details": "Evening show",
+            "state": "With friends",
+            "large": "movie",
+            "small": "",
+            "hover": "Movie",
             "button": ""
           },
           {
-            "verb": "Listening",
-            "name": "Lo-fi for studying",
+            "title": "Music",
+            "type": "Listening to",
+            "verb": "Listening to",
+            "name": "Music",
             "details": "Evening playlist",
-            "state": "Track 7 of 32",
-            "mode": "up",
-            "button": ""
+            "state": "Loud",
+            "large": "music",
+            "small": "",
+            "hover": "Playlist",
+            "button": "Listen"
           },
           {
-            "verb": "Streaming",
-            "name": "Blind playthrough",
-            "details": "New game, no hints",
-            "state": "48 watching",
-            "mode": "up",
-            "button": "Watch stream"
-          },
-          {
-            "verb": "Away",
-            "name": "Lunch",
-            "details": "Back soon",
-            "state": "DM me",
-            "mode": "down",
+            "title": "Study",
+            "type": "Playing",
+            "verb": "Playing",
+            "name": "Study",
+            "details": "Exam prep",
+            "state": "Do not disturb",
+            "large": "study",
+            "small": "",
+            "hover": "Study",
             "button": ""
           }
-        ]
+        ],
+        "buttonsSome": "1 of 2: “{b}”",
+        "buttonsNone": "No buttons",
+        "onAir": "Live · {p}",
+        "offAir": "Not shown in Discord",
+        "offHelp": "Profile “{p}” is saved. Turn it on and Discord shows it right away.",
+        "parts": {
+          "name": [
+            "Name",
+            "Shown in bold on the card and next to your name in the member list.",
+            128,
+            false
+          ],
+          "details": ["Details", "The first line under the name.", 128, true],
+          "state": ["State", "The second line. You can add a party size to it.", 128, true],
+          "buttons": [
+            "Button 1 of 2",
+            "Up to 32 characters. Everyone but you sees your buttons.",
+            32,
+            true
+          ]
+        },
+        "linkDetails": "https://github.com/BushHub/PresenceDeck"
       }
     </script>
   </body>
