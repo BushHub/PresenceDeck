@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-ru-dark.png">
-    <img src=".github/assets/banner-ru-light.png" alt="PresenceDeck: своя активность в Discord" width="100%">
+    <img src=".github/assets/banner-ru-light.png" alt="PresenceDeck: конструктор активности Discord" width="100%">
   </picture>
 </p>
 
@@ -25,6 +25,7 @@
 
 ## Возможности
 
+- Работает сразу: без Developer Portal, с готовыми картинками или совсем без них
 - Профили и переключение в один клик из трея
 - Живое превью карточки во время правки
 - Все поля Rich Presence: тип активности, картинки по ссылке, таймер, группа, кнопки
@@ -33,8 +34,9 @@
 - Автозапуск, автообновление, русский и английский
 - Импорт настроек BushPresence 3.x
 
-Работает через официальный локальный RPC и ваш Client ID. Токен Discord
-никогда не запрашивает.
+Своё приложение Discord подключается по желанию, с помощником по настройке.
+PresenceDeck работает через официальный локальный RPC и никогда не
+запрашивает токен Discord.
 
 ## Планы
 
