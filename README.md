@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-en-dark.png">
-    <img src=".github/assets/banner-en-light.png" alt="PresenceDeck: custom Discord activity" width="100%">
+    <img src=".github/assets/banner-en-light.png" alt="PresenceDeck: Discord activity builder" width="100%">
   </picture>
 </p>
 
@@ -14,7 +14,9 @@
 
 <p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
-Your own activity in Discord: text, images, timer and buttons. Formerly **BushPresence**, now rewritten in Rust and Tauri.
+A desktop app for building your own Discord activity: text, images, timer
+and buttons. Keep several profiles, preview them in the editor and switch
+between them from the app or the tray. Formerly **BushPresence**.
 
 > [!NOTE]
 > 1.0 is in development. The old BushPresence 3.6.9 for Windows is in
