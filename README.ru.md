@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-ru-dark.png">
-    <img src=".github/assets/banner-ru-light.png" alt="PresenceDeck: конструктор активности Discord" width="100%">
+    <img src=".github/assets/banner-ru-light.png" alt="PresenceDeck: своя активность в Discord" width="100%">
   </picture>
 </p>
 
