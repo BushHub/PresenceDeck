@@ -24,7 +24,7 @@ between them from the app or the tray. Formerly **BushPresence**.
 
 ## Features
 
-- Works out of the box: no Developer Portal, ready-made images or none at all
+- Works out of the box, no Developer Portal: pick an image from the built-in set, paste a link (GIF too) or go without one
 - Profiles, switched in one click from the tray
 - Live preview of the card while you edit
 - All Rich Presence fields: activity type, images by URL, timer, party, buttons
@@ -33,7 +33,8 @@ between them from the app or the tray. Formerly **BushPresence**.
 - Autostart, auto-update, English and Russian
 - Imports BushPresence 3.x settings
 
-Your own Discord application is optional, with a guided setup. PresenceDeck
+Your own Discord application is optional, for your own icon and uploaded
+images: a guided setup picks up the Client ID and prepares the images. PresenceDeck
 uses the official local RPC and never asks for your Discord token.
 
 ## Roadmap
