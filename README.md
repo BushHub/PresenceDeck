@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2A2833?style=flat-square" alt="Лицензия GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-2A2833?style=flat-square" alt="Windows, macOS, Linux">
   <a href="https://discord.gg/ebush"><img src="https://img.shields.io/badge/Discord-BUSH-2A2833?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://t.me/bushsquad"><img src="https://img.shields.io/badge/Telegram-BUSH%20News-2A2833?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
+  <a href="https://t.me/ebushnews"><img src="https://img.shields.io/badge/Telegram-BUSH%20News-2A2833?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
 </p>
 
 Программа, в которой вы собираете свою активность в Discord: текст,
