@@ -49,19 +49,18 @@ memory_kib() {
   echo "$total"
 }
 
-# Total CPU time of the process tree in milliseconds.
+# CPU time of each process in the tree, as "pid milliseconds" lines.
 cpu_ms() {
-  local total=0 p ms
+  local p ms
   for p in $(tree_pids "$APP_PID"); do
     if [ "$OS" = Linux ]; then
-      ms=$(awk -v hz="$(getconf CLK_TCK)" '{print int(($14 + $15) * 1000 / hz)}' "/proc/$p/stat" 2>/dev/null || echo 0)
+      ms=$(awk -v hz="$(getconf CLK_TCK)" '{print int(($14 + $15) * 1000 / hz)}' "/proc/$p/stat" 2>/dev/null || true)
     else
       # macOS prints [[hh:]mm:]ss.cc
-      ms=$(ps -o time= -p "$p" 2>/dev/null | awk -F: '{s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print int(s * 1000)}' || echo 0)
+      ms=$(ps -o time= -p "$p" 2>/dev/null | awk -F: '{s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print int(s * 1000)}' || true)
     fi
-    total=$((total + ${ms:-0}))
+    [ -n "$ms" ] && echo "$p $ms"
   done
-  echo "$total"
 }
 
 process_count() {
@@ -77,7 +76,12 @@ measure() {
   after=$(cpu_ms)
   mem=$(memory_kib)
   count=$(process_count)
-  cpu=$(awk -v d=$((after - before)) -v s="$SAMPLE" 'BEGIN {printf "%.2f", d / (s * 10)}')
+  # Only processes alive at both ends of the sample are counted.
+  cpu=$(printf '%s\n--\n%s\n' "$before" "$after" | awk -v s="$SAMPLE" '
+    $0 == "--" {second = 1; next}
+    !second {start[$1] = $2; next}
+    ($1 in start) {d += $2 - start[$1]}
+    END {printf "%.2f", d / (s * 10)}')
   ROWS+=("| $label | $(awk -v k="$mem" 'BEGIN {printf "%.1f", k / 1024}') MB | $cpu % | $count |")
 }
 
@@ -85,7 +89,9 @@ close_window() {
   if [ "$OS" = Linux ]; then
     wmctrl -c PresenceDeck
   else
-    osascript -e 'tell application "System Events" to keystroke "w" using command down'
+    osascript -e 'tell application "System Events" to set frontmost of process "presencedeck" to true' \
+      -e 'delay 1' \
+      -e 'tell application "System Events" to keystroke "w" using command down'
   fi
 }
 
@@ -105,8 +111,12 @@ trap stop_app EXIT
 
 start_app
 measure "Window open"
-if close_window 2>/dev/null; then
-  sleep "$WARMUP"
+OPEN_COUNT=$(process_count)
+close_window >/dev/null 2>&1 || true
+sleep "$WARMUP"
+# The webview processes end with the window, so a closed window shows up as
+# fewer processes. Otherwise closing did not work on this machine.
+if [ "$(process_count)" -lt "$OPEN_COUNT" ]; then
   measure "Window closed to tray"
 else
   ROWS+=("| Window closed to tray | n/a | n/a | n/a |")
