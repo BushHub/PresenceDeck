@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>404 · PresenceDeck</title>
+    <style>
+      :root {
+        color-scheme: dark light;
+        --bg: #141219;
+        --text: #f4f3f7;
+        --muted: #a9a6b5;
+        --accent: #3ddc97;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f5f9;
+          --text: #2a2833;
+          --muted: #5e5b6b;
+          --accent: #15805a;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        color: var(--text);
+        font: 400 16px/1.6 "Segoe UI Variable Text", Inter, system-ui, -apple-system, sans-serif;
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 64px;
+        line-height: 1;
+      }
+      p {
+        margin: 12px 0 24px;
+        color: var(--muted);
+      }
+      a {
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>404</h1>
+      <p>Такой страницы нет · Page not found</p>
+      <a id="home" href="/">PresenceDeck →</a>
+    </main>
+    <script>
+      // Works both on the project URL (/PresenceDeck/) and on a custom domain.
+      if (/^\/PresenceDeck(\/|$)/i.test(location.pathname)) {
+        document.getElementById("home").href = "/PresenceDeck/";
+      }
+    </script>
+  </body>
+</html>
