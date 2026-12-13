@@ -18,8 +18,8 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "dmg", "app", "deb", "rpm", "appimage"],
-    "publisher": "BushSquad",
-    "copyright": "BushSquad. GPL-3.0",
+    "publisher": "BUSH",
+    "copyright": "BUSH. GPL-3.0",
     "category": "Utility",
     "shortDescription": "Discord activity builder",
     "longDescription": "Build your own Discord activity: text, images, timer and buttons, with profiles and a tray icon.",

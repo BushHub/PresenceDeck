@@ -2,7 +2,7 @@
 name = "presencedeck"
 version = "0.1.0"
 description = "Discord activity builder"
-authors = ["BushSquad"]
+authors = ["BUSH"]
 license = "GPL-3.0-only"
 repository = "https://github.com/BushHub/PresenceDeck"
 edition = "2024"
