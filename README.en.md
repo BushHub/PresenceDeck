@@ -45,6 +45,22 @@ uses the official local RPC and never asks for your Discord token.
 - **1.1:** hotkeys, profiles per running app, away mode, rotating text, variables
 - **1.2:** schedules, profile sharing, community gallery, Discord PTB and Canary, portable mode, CLI
 
+## Building from source
+
+You need [Rust](https://rustup.rs), Node.js 22 and the
+[Tauri system libraries](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+npm ci
+npm run tauri dev     # run with live reload of the interface
+npm run tauri build   # installer for the current system
+```
+
+Before a pull request: `npm run format:check`, `npm run lint`, `npm run check`,
+and in `src-tauri`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
+`cargo test`. Idle memory and CPU are measured by `scripts/measure-idle.sh`
+(Linux, macOS) or `scripts/measure-idle.ps1` (Windows).
+
 ## Contributing
 
 Ideas and bugs go to [Issues](https://github.com/BushHub/PresenceDeck/issues).

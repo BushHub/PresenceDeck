@@ -1,0 +1,11 @@
+{
+  "tray.tooltip": "PresenceDeck",
+  "tray.open": "Открыть PresenceDeck",
+  "tray.quit": "Выход",
+  "app.subtitle": "Конструктор активности Discord",
+  "app.skeleton": "Это каркас приложения. Редактор и подключение к Discord появятся в следующих версиях.",
+  "app.version": "Версия {version}",
+  "discord.status.off": "Discord не подключён",
+  "window.toTray": "Свернуть в трей",
+  "window.toTrayHint": "Окно закроется, а PresenceDeck продолжит работать в трее."
+}

@@ -47,6 +47,22 @@ PresenceDeck работает через официальный локальны
 - **1.1:** горячие клавиши, профили под запущенные программы, режим «отошёл», ротация текста, переменные
 - **1.2:** расписание, обмен профилями, галерея сообщества, Discord PTB и Canary, портативная версия, командная строка
 
+## Сборка из исходников
+
+Нужны [Rust](https://rustup.rs), Node.js 22 и
+[системные библиотеки Tauri](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+npm ci
+npm run tauri dev     # запуск с горячей перезагрузкой интерфейса
+npm run tauri build   # установщик для текущей системы
+```
+
+Перед pull request'ом: `npm run format:check`, `npm run lint`, `npm run check`,
+а в `src-tauri`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
+`cargo test`. Память и CPU в простое меряет `scripts/measure-idle.sh`
+(Linux, macOS) или `scripts/measure-idle.ps1` (Windows).
+
 ## Участие
 
 Идеи и ошибки пишите в [Issues](https://github.com/BushHub/PresenceDeck/issues).

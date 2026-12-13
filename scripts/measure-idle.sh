@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Measures idle memory and CPU of a PresenceDeck build on Linux and macOS.
+#
+#   scripts/measure-idle.sh <path to the app binary>
+#
+# Three cases: window open, window closed to the tray after being open, and
+# a start in the tray only (--minimized). Memory is the sum over the app and
+# its webview processes: private memory on Linux (like the Memory column of
+# the Windows Task Manager), resident memory on macOS. CPU is the average over the sample period, in percent of one core.
+# The result is printed and, in GitHub Actions, added to the job summary.
+#
+# Closing the window needs a window manager with wmctrl on Linux, and
+# Accessibility access for osascript on macOS. Without them that case is
+# reported as n/a.
+
+set -euo pipefail
+
+BIN=${1:?usage: measure-idle.sh <app binary>}
+WARMUP=${WARMUP:-15}
+SAMPLE=${SAMPLE:-30}
+OS=$(uname -s)
+APP_PID=
+
+tree_pids() {
+  local pids=$1 queue=$1 next
+  while [ -n "$queue" ]; do
+    next=$(for p in $queue; do pgrep -P "$p" || true; done | tr '\n' ' ')
+    pids="$pids $next"
+    queue=$next
+  done
+  # WebKit on macOS runs the web content in XPC services started by launchd,
+  # so they are not children of the app. On a clean runner they are ours.
+  if [ "$OS" = Darwin ]; then
+    pids="$pids $(pgrep -f 'com.apple.WebKit' | tr '\n' ' ' || true)"
+  fi
+  echo "$pids" | tr ' ' '\n' | grep -E '^[0-9]+$' | sort -u | tr '\n' ' '
+}
+
+memory_kib() {
+  local total=0 kib p
+  for p in $(tree_pids "$APP_PID"); do
+    if [ "$OS" = Linux ]; then
+      kib=$(awk '/^Private_(Clean|Dirty):/ {s += $2} END {print s + 0}' "/proc/$p/smaps_rollup" 2>/dev/null || echo 0)
+    else
+      kib=$(ps -o rss= -p "$p" 2>/dev/null | tr -d ' ' || echo 0)
+    fi
+    total=$((total + ${kib:-0}))
+  done
+  echo "$total"
+}
+
+# Total CPU time of the process tree in milliseconds.
+cpu_ms() {
+  local total=0 p ms
+  for p in $(tree_pids "$APP_PID"); do
+    if [ "$OS" = Linux ]; then
+      ms=$(awk -v hz="$(getconf CLK_TCK)" '{print int(($14 + $15) * 1000 / hz)}' "/proc/$p/stat" 2>/dev/null || echo 0)
+    else
+      # macOS prints [[hh:]mm:]ss.cc
+      ms=$(ps -o time= -p "$p" 2>/dev/null | awk -F: '{s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print int(s * 1000)}' || echo 0)
+    fi
+    total=$((total + ${ms:-0}))
+  done
+  echo "$total"
+}
+
+process_count() {
+  tree_pids "$APP_PID" | wc -w | tr -d ' '
+}
+
+ROWS=()
+
+measure() {
+  local label=$1 before after mem cpu count
+  before=$(cpu_ms)
+  sleep "$SAMPLE"
+  after=$(cpu_ms)
+  mem=$(memory_kib)
+  count=$(process_count)
+  cpu=$(awk -v d=$((after - before)) -v s="$SAMPLE" 'BEGIN {printf "%.2f", d / (s * 10)}')
+  ROWS+=("| $label | $(awk -v k="$mem" 'BEGIN {printf "%.1f", k / 1024}') MB | $cpu % | $count |")
+}
+
+close_window() {
+  if [ "$OS" = Linux ]; then
+    wmctrl -c PresenceDeck
+  else
+    osascript -e 'tell application "System Events" to keystroke "w" using command down'
+  fi
+}
+
+start_app() {
+  "$BIN" "$@" >/dev/null 2>&1 &
+  APP_PID=$!
+  sleep "$WARMUP"
+}
+
+stop_app() {
+  kill "$APP_PID" 2>/dev/null || true
+  wait "$APP_PID" 2>/dev/null || true
+  sleep 2
+}
+
+trap stop_app EXIT
+
+start_app
+measure "Window open"
+if close_window 2>/dev/null; then
+  sleep "$WARMUP"
+  measure "Window closed to tray"
+else
+  ROWS+=("| Window closed to tray | n/a | n/a | n/a |")
+fi
+stop_app
+
+start_app --minimized
+measure "Started in tray"
+stop_app
+
+REPORT=$(
+  echo "### Idle usage: $OS"
+  echo
+  if [ "$OS" = Linux ]; then METRIC="Private memory"; else METRIC="Resident memory"; fi
+  echo "| Case | $METRIC | CPU | Processes |"
+  echo "| --- | --- | --- | --- |"
+  printf '%s\n' "${ROWS[@]}"
+)
+echo "$REPORT"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  echo "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+fi

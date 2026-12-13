@@ -1,0 +1,94 @@
+name: Build
+
+# Builds the installers for every platform and measures idle memory and CPU.
+# A v* tag also creates a draft GitHub release with the installers attached.
+
+on:
+  push:
+    branches: [dev, 'feature/**', 'fix/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ''
+            binary: src-tauri/target/release/presencedeck.exe
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin
+            binary: src-tauri/target/universal-apple-darwin/release/bundle/macos/PresenceDeck.app/Contents/MacOS/presencedeck
+          - name: Linux
+            os: ubuntu-22.04
+            args: ''
+            binary: src-tauri/target/release/presencedeck
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            xvfb openbox wmctrl dbus-x11
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Build installers
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: ${{ matrix.args }}
+          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+          releaseName: PresenceDeck ${{ github.ref_name }}
+          releaseBody: Draft. Write the list of changes for users before publishing.
+          releaseDraft: true
+          uploadWorkflowArtifacts: true
+
+      - name: Measure idle usage (Windows)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: scripts/measure-idle.ps1 -Binary '${{ matrix.binary }}'
+
+      - name: Measure idle usage (macOS)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: scripts/measure-idle.sh '${{ matrix.binary }}'
+
+      - name: Measure idle usage (Linux)
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        run: |
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1920x1080x24 &
+          sleep 2
+          dbus-run-session -- bash -c "openbox & sleep 2; scripts/measure-idle.sh '${{ matrix.binary }}'"
