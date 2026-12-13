@@ -14,16 +14,15 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2A2833?style=flat-square" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-2A2833?style=flat-square" alt="Windows, macOS, Linux">
   <a href="https://discord.gg/ebush"><img src="https://img.shields.io/badge/Discord-BUSH-2A2833?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://t.me/bushsquad"><img src="https://img.shields.io/badge/Telegram-bushsquad-2A2833?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
+  <a href="https://t.me/bushsquad"><img src="https://img.shields.io/badge/Telegram-BUSH%20News-2A2833?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
 </p>
 
 A desktop app for building your own Discord activity: text, images, timer
 and buttons. Keep several profiles, preview them in the editor and switch
-between them from the app or the tray. Formerly **BushPresence**.
+between them from the app or the tray.
 
 > [!NOTE]
-> 1.0 is in development. The old BushPresence 3.6.9 for Windows is in
-> [Releases](https://github.com/BushHub/PresenceDeck/releases/tag/v.3.6.9).
+> 1.0 is in development.
 
 ## Features
 
@@ -34,7 +33,6 @@ between them from the app or the tray. Formerly **BushPresence**.
 - Reconnects to Discord on its own
 - Light on memory: only a small core runs in the tray
 - Autostart, auto-update, English and Russian
-- Imports BushPresence 3.x settings
 
 Your own Discord application is optional, for your own icon and uploaded
 images: a guided setup picks up the Client ID and prepares the images. PresenceDeck

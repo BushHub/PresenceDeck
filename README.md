@@ -14,17 +14,15 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2A2833?style=flat-square" alt="Лицензия GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-2A2833?style=flat-square" alt="Windows, macOS, Linux">
   <a href="https://discord.gg/ebush"><img src="https://img.shields.io/badge/Discord-BUSH-2A2833?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://t.me/bushsquad"><img src="https://img.shields.io/badge/Telegram-bushsquad-2A2833?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
+  <a href="https://t.me/bushsquad"><img src="https://img.shields.io/badge/Telegram-BUSH%20News-2A2833?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
 </p>
 
 Программа, в которой вы собираете свою активность в Discord: текст,
 картинки, таймер и кнопки. Держите несколько профилей, смотрите превью в
-редакторе и переключайтесь в приложении или из трея. Раньше называлась
-**BushPresence**.
+редакторе и переключайтесь в приложении или из трея.
 
 > [!NOTE]
-> Версия 1.0 в разработке. Старый BushPresence 3.6.9 для Windows лежит в
-> [Releases](https://github.com/BushHub/PresenceDeck/releases/tag/v.3.6.9).
+> Версия 1.0 в разработке.
 
 ## Возможности
 
@@ -35,7 +33,6 @@
 - Само переподключается к Discord
 - Мало памяти: в трее работает только маленькое ядро
 - Автозапуск, автообновление, русский и английский
-- Импорт настроек BushPresence 3.x
 
 Своё приложение Discord нужно только для своей иконки и загруженных картинок.
 Помощник сам подхватит Client ID и подготовит картинки.
