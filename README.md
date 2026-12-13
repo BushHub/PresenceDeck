@@ -1,15 +1,54 @@
 <p align="center">
-  <img src="https://cdn.discordapp.com/attachments/965668635785957436/1226309264625373274/imageedit_8_5786916950.png?ex=66244c80&is=6611d780&hm=f0db7feedc7322c3958a15b1f5681d40d7442766aeca20656bef1b788adc5b19&" alt="BushPresence_icon">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-ru-dark.png">
+    <img src=".github/assets/banner-ru-light.png" alt="PresenceDeck: конструктор активности Discord" width="100%">
+  </picture>
 </p>
 
-# <p align="center">BushPresence is an application created by the BushSquad Community that allows the user to create a custom activity in discord. </p>
-
+<p align="center"><b>Русский</b> · <a href="README.en.md">English</a></p>
 
 <p align="center">
-  <a href="https://discord.gg/pGXSVaAWxs">
-    <img src="https://media.discordapp.net/attachments/965668635785957436/1226312022589702144/icons8-discord-100.png?ex=66244f11&is=6611da11&hm=fa002b588bb6120b8cc04fe853c5a1b7f175ab25c1919ca183b830926df46137&=&format=webp&quality=lossless&width=125&height=125" width="125" height="125" alt="Описание_1">
-  </a>
-  <a href="https://bushpresence.rydve.xyz/">
-    <img src="https://media.discordapp.net/attachments/965668635785957436/1226304216042049686/icons8--100.png?ex=662447cc&is=6611d2cc&hm=04c8777d5be82386bbe0fb8e4a963bad1becec88b78c52f88fea75e70e6a64c0&=&format=webp&quality=lossless&width=125&height=125" width="125" height="125" alt="Описание_2">
-  </a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2A2833?style=flat-square" alt="Лицензия GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-2A2833?style=flat-square" alt="Windows, macOS, Linux">
+  <a href="https://discord.gg/ebush"><img src="https://img.shields.io/badge/Discord-BUSH-2A2833?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
+  <a href="https://t.me/bushsquad"><img src="https://img.shields.io/badge/Telegram-bushsquad-2A2833?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
 </p>
+
+Программа, в которой вы собираете свою активность в Discord: текст,
+картинки, таймер и кнопки. Держите несколько профилей, смотрите превью в
+редакторе и переключайтесь в приложении или из трея. Раньше называлась
+**BushPresence**.
+
+> [!NOTE]
+> Версия 1.0 в разработке. Старый BushPresence 3.6.9 для Windows лежит в
+> [Releases](https://github.com/BushHub/PresenceDeck/releases/tag/v.3.6.9).
+
+## Возможности
+
+- Работает сразу, без Developer Portal: картинка из встроенного набора, по ссылке (GIF тоже) или без картинки
+- Профили и переключение в один клик из трея
+- Живое превью карточки во время правки
+- Все поля Rich Presence: тип активности, картинки по ссылке, таймер, группа, кнопки
+- Само переподключается к Discord
+- Мало памяти: в трее работает только маленькое ядро
+- Автозапуск, автообновление, русский и английский
+- Импорт настроек BushPresence 3.x
+
+Своё приложение Discord нужно только для своей иконки и загруженных картинок.
+Помощник сам подхватит Client ID и подготовит картинки.
+PresenceDeck работает через официальный локальный RPC и никогда не
+запрашивает токен Discord.
+
+## Планы
+
+- **1.1:** горячие клавиши, профили под запущенные программы, режим «отошёл», ротация текста, переменные
+- **1.2:** расписание, обмен профилями, галерея сообщества, Discord PTB и Canary, портативная версия, командная строка
+
+## Участие
+
+Идеи и ошибки пишите в [Issues](https://github.com/BushHub/PresenceDeck/issues).
+Pull request'ы направляйте в `dev`.
+
+## Лицензия
+
+[GPL-3.0](LICENSE). Проект не связан с Discord Inc.
