@@ -45,6 +45,13 @@ impl Locale {
             .cloned()
             .unwrap_or_else(|| key.to_owned())
     }
+
+    /// Returns the text for a key with `{name}` placeholders filled in.
+    pub fn format(self, key: &str, params: &[(&str, &str)]) -> String {
+        params.iter().fold(self.text(key), |text, (name, value)| {
+            text.replace(&format!("{{{name}}}"), value)
+        })
+    }
 }
 
 type Dictionary = HashMap<String, String>;
@@ -94,6 +101,14 @@ mod tests {
         assert_eq!(Locale::from_tag("en-US"), Locale::En);
         assert_eq!(Locale::from_tag("uk-UA"), Locale::En);
         assert_eq!(Locale::from_tag(""), Locale::En);
+    }
+
+    #[test]
+    fn format_fills_placeholders() {
+        assert_eq!(
+            Locale::En.format("tray.tooltip", &[("status", "ok")]),
+            "PresenceDeck: ok"
+        );
     }
 
     #[test]

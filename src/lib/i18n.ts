@@ -16,6 +16,9 @@ export function setLocale(locale: Locale): void {
 }
 
 /** Returns the text for a key, with `{name}` placeholders filled from params. */
-export function t(key: MessageKey, params: Record<string, string> = {}): string {
-  return current[key].replace(/\{(\w+)\}/g, (match, name: string) => params[name] ?? match);
+export function t(key: MessageKey, params: Record<string, string | number> = {}): string {
+  return current[key].replace(/\{(\w+)\}/g, (match, name: string) => {
+    const value = params[name];
+    return value === undefined ? match : String(value);
+  });
 }

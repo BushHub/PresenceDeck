@@ -1,35 +1,82 @@
 //! Tray icon. Left click opens the window, right click shows a short menu.
 //! The compact tray panel replaces the left click action in a later stage.
+//!
+//! The icon and its tooltip follow the Discord status: off, waiting for
+//! Discord, or activity shown.
 
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
+use crate::discord::Status;
+use crate::i18n::Locale;
 use crate::state::Core;
 use crate::{report, window};
 
+const TRAY: &str = "main";
 const MENU_OPEN: &str = "open";
 const MENU_QUIT: &str = "quit";
 
+/// The three drawn states of the tray icon.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Look {
+    Off,
+    Wait,
+    On,
+}
+
+impl Look {
+    fn of(status: &Status) -> Self {
+        match status {
+            Status::Off | Status::InvalidClientId => Self::Off,
+            Status::Connected { rejected: None, .. } => Self::On,
+            Status::Waiting { .. } | Status::Connected { .. } => Self::Wait,
+        }
+    }
+}
+
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let locale = app.state::<Core>().locale;
+    let core = app.state::<Core>();
+    let locale = core.locale;
+    let status = core.discord.status();
 
     let open = MenuItem::with_id(app, MENU_OPEN, locale.text("tray.open"), true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, locale.text("tray.quit"), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &separator, &quit])?;
 
-    TrayIconBuilder::with_id("main")
+    TrayIconBuilder::with_id(TRAY)
         // Template only on macOS; elsewhere this sets a plain icon.
-        .icon_templated(icon(app)?)
-        .tooltip(locale.text("tray.tooltip"))
+        .icon_templated(icon(app, Look::of(&status))?)
+        .tooltip(tooltip(locale, &status))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(on_menu_event)
         .on_tray_icon_event(on_tray_event)
         .build(app)?;
     Ok(())
+}
+
+/// Updates the icon and tooltip after a Discord status change.
+pub fn show_status(app: &AppHandle, status: &Status) {
+    let (Some(tray), Some(core)) = (app.tray_by_id(TRAY), app.try_state::<Core>()) else {
+        return;
+    };
+    // Template only on macOS; elsewhere this sets a plain icon.
+    report(icon(app, Look::of(status)).and_then(|image| tray.set_icon_templated(Some(image))));
+    report(tray.set_tooltip(Some(tooltip(core.locale, status))));
+}
+
+fn tooltip(locale: Locale, status: &Status) -> String {
+    let key = match status {
+        Status::Off => "tray.status.off",
+        Status::Waiting { .. } => "tray.status.waiting",
+        Status::Connected { rejected: None, .. } => "tray.status.connected",
+        Status::Connected { .. } => "tray.status.rejected",
+        Status::InvalidClientId => "tray.status.invalidClientId",
+    };
+    locale.format("tray.tooltip", &[("status", &locale.text(key))])
 }
 
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
@@ -51,40 +98,92 @@ fn on_tray_event(tray: &TrayIcon, event: TrayIconEvent) {
     }
 }
 
-/// The macOS menu bar uses a template image that the system tints.
+/// The macOS menu bar uses a template image that the system tints. The
+/// status shows in the shape of the light: filled, ring with a dot, ring.
 #[cfg(target_os = "macos")]
-fn icon(_app: &AppHandle) -> tauri::Result<Image<'static>> {
-    Image::from_bytes(include_bytes!(
-        "../../branding/icons/png/tray-macos/tray-template-off@2x.png"
-    ))
+fn icon(_app: &AppHandle, look: Look) -> tauri::Result<Image<'static>> {
+    Image::from_bytes(match look {
+        Look::Off => include_bytes!("../../branding/icons/png/tray-macos/tray-template-off@2x.png"),
+        Look::Wait => {
+            include_bytes!("../../branding/icons/png/tray-macos/tray-template-wait@2x.png")
+        }
+        Look::On => include_bytes!("../../branding/icons/png/tray-macos/tray-template-on@2x.png"),
+    })
 }
 
 /// Linux panels are dark in most desktop themes.
 #[cfg(target_os = "linux")]
-fn icon(_app: &AppHandle) -> tauri::Result<Image<'static>> {
-    Image::from_bytes(include_bytes!(
-        "../../branding/icons/png/tray/tray-dark-off-32.png"
-    ))
+fn icon(_app: &AppHandle, look: Look) -> tauri::Result<Image<'static>> {
+    Image::from_bytes(match look {
+        Look::Off => include_bytes!("../../branding/icons/png/tray/tray-dark-off-32.png"),
+        Look::Wait => include_bytes!("../../branding/icons/png/tray/tray-dark-wait-32.png"),
+        Look::On => include_bytes!("../../branding/icons/png/tray/tray-dark-on-32.png"),
+    })
+}
+
+/// The four drawn sizes of one Windows tray icon, smallest first.
+#[cfg(windows)]
+macro_rules! tray_sizes {
+    ($theme:literal, $look:literal) => {
+        [
+            include_bytes!(concat!(
+                "../../branding/icons/png/tray/tray-",
+                $theme,
+                "-",
+                $look,
+                "-16.png"
+            ))
+            .as_slice(),
+            include_bytes!(concat!(
+                "../../branding/icons/png/tray/tray-",
+                $theme,
+                "-",
+                $look,
+                "-20.png"
+            ))
+            .as_slice(),
+            include_bytes!(concat!(
+                "../../branding/icons/png/tray/tray-",
+                $theme,
+                "-",
+                $look,
+                "-24.png"
+            ))
+            .as_slice(),
+            include_bytes!(concat!(
+                "../../branding/icons/png/tray/tray-",
+                $theme,
+                "-",
+                $look,
+                "-32.png"
+            ))
+            .as_slice(),
+        ]
+    };
 }
 
 /// Windows gets the icon drawn for the taskbar theme and the display scale,
 /// because the 16 to 24 px icons are simplified versions, not downscaled ones.
 #[cfg(windows)]
-fn icon(app: &AppHandle) -> tauri::Result<Image<'static>> {
+fn icon(app: &AppHandle, look: Look) -> tauri::Result<Image<'static>> {
     let scale = app
         .primary_monitor()?
         .map_or(1.0, |monitor| monitor.scale_factor());
-    let bytes: &'static [u8] = match (windows_theme::taskbar_is_light(), tray_icon_size(scale)) {
-        (false, 16) => include_bytes!("../../branding/icons/png/tray/tray-dark-off-16.png"),
-        (false, 20) => include_bytes!("../../branding/icons/png/tray/tray-dark-off-20.png"),
-        (false, 24) => include_bytes!("../../branding/icons/png/tray/tray-dark-off-24.png"),
-        (false, _) => include_bytes!("../../branding/icons/png/tray/tray-dark-off-32.png"),
-        (true, 16) => include_bytes!("../../branding/icons/png/tray/tray-light-off-16.png"),
-        (true, 20) => include_bytes!("../../branding/icons/png/tray/tray-light-off-20.png"),
-        (true, 24) => include_bytes!("../../branding/icons/png/tray/tray-light-off-24.png"),
-        (true, _) => include_bytes!("../../branding/icons/png/tray/tray-light-off-32.png"),
+    let sizes: [&'static [u8]; 4] = match (windows_theme::taskbar_is_light(), look) {
+        (false, Look::Off) => tray_sizes!("dark", "off"),
+        (false, Look::Wait) => tray_sizes!("dark", "wait"),
+        (false, Look::On) => tray_sizes!("dark", "on"),
+        (true, Look::Off) => tray_sizes!("light", "off"),
+        (true, Look::Wait) => tray_sizes!("light", "wait"),
+        (true, Look::On) => tray_sizes!("light", "on"),
     };
-    Image::from_bytes(bytes)
+    let index = match tray_icon_size(scale) {
+        16 => 0,
+        20 => 1,
+        24 => 2,
+        _ => 3,
+    };
+    Image::from_bytes(sizes[index])
 }
 
 /// Picks the smallest drawn tray icon that is at least 16 px times the
@@ -133,7 +232,42 @@ mod windows_theme {
 
 #[cfg(test)]
 mod tests {
-    use super::tray_icon_size;
+    use super::*;
+
+    #[test]
+    fn icon_follows_discord_status() {
+        assert_eq!(Look::of(&Status::Off), Look::Off);
+        assert_eq!(Look::of(&Status::InvalidClientId), Look::Off);
+        let waiting = Status::Waiting {
+            retry_in: 2,
+            access_denied: false,
+        };
+        assert_eq!(Look::of(&waiting), Look::Wait);
+        let shown = Status::Connected {
+            user: None,
+            pending_in: Some(3),
+            rejected: None,
+        };
+        assert_eq!(Look::of(&shown), Look::On);
+        let rejected = Status::Connected {
+            user: None,
+            pending_in: None,
+            rejected: Some("bad".into()),
+        };
+        assert_eq!(Look::of(&rejected), Look::Wait);
+    }
+
+    #[test]
+    fn tooltip_names_the_status() {
+        assert_eq!(
+            tooltip(Locale::En, &Status::Off),
+            "PresenceDeck: activity is off"
+        );
+        assert_eq!(
+            tooltip(Locale::Ru, &Status::InvalidClientId),
+            "PresenceDeck: неверный Client ID"
+        );
+    }
 
     #[test]
     fn tray_icon_size_follows_display_scale() {
