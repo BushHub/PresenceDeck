@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::Value;
 
-pub use activity::{FieldError, Request};
+pub use activity::{Activity, FieldError, Image, Problem, Request, Timestamps};
 use connection::{CLOSE_INVALID_CLIENT_ID, Connection, Error};
 use limiter::{Limiter, Trigger};
 use transport::Connector;
@@ -116,6 +116,17 @@ impl Discord {
 
     /// Shows the activity, or returns the problems that keep it from Discord.
     pub fn apply(&self, request: &Request) -> Result<(), Vec<FieldError>> {
+        self.queue(request, Trigger::User)
+    }
+
+    /// Shows a changed activity that nobody asked to send right away, such
+    /// as an edit of the profile on air. It goes out at most once in 15
+    /// seconds; the first one after a pause goes out at once.
+    pub fn update(&self, request: &Request) -> Result<(), Vec<FieldError>> {
+        self.queue(request, Trigger::Auto)
+    }
+
+    fn queue(&self, request: &Request, trigger: Trigger) -> Result<(), Vec<FieldError>> {
         let errors = request.validate();
         if !errors.is_empty() {
             return Err(errors);
@@ -123,7 +134,7 @@ impl Discord {
         self.send(Command::Apply {
             client_id: request.client_id().to_owned(),
             activity: request.activity.payload(),
-            trigger: Trigger::User,
+            trigger,
         });
         Ok(())
     }
@@ -167,6 +178,8 @@ struct Wanted {
 struct Link {
     connection: Connection,
     user: Option<String>,
+    /// The activity Discord shows in this session.
+    sent: Option<Value>,
 }
 
 struct Worker {
@@ -279,6 +292,8 @@ impl Worker {
                 let unchanged =
                     same_app && self.wanted.as_ref().is_some_and(|w| w.activity == activity);
                 if unchanged && !self.invalid_id {
+                    // Sending now what already waits for its turn.
+                    self.dirty = self.dirty.map(|pending| pending.max(trigger));
                     return;
                 }
                 if !same_app {
@@ -290,9 +305,19 @@ impl Worker {
                     client_id,
                     activity,
                 });
-                if self.link.is_none() {
-                    self.failures = 0;
-                    self.retry_at = Some(now);
+                match &self.link {
+                    // Back to what Discord already shows: nothing to send.
+                    Some(link)
+                        if link.sent.as_ref() == self.wanted.as_ref().map(|w| &w.activity) =>
+                    {
+                        self.dirty = None;
+                        self.send_at = None;
+                    }
+                    Some(_) => {}
+                    None => {
+                        self.failures = 0;
+                        self.retry_at = Some(now);
+                    }
                 }
             }
             Command::Stop => {
@@ -347,6 +372,7 @@ impl Worker {
                 self.link = Some(Link {
                     connection,
                     user: ready.user,
+                    sent: None,
                 });
                 self.failures = 0;
                 self.retry_at = None;
@@ -386,6 +412,7 @@ impl Worker {
             .set_activity(self.pid, Some(&wanted.activity))
         {
             Ok(result) => {
+                link.sent = Some(wanted.activity.clone());
                 self.rejected = result.err();
                 self.dirty = None;
                 self.send_at = None;
@@ -672,6 +699,57 @@ mod tests {
             || matches!(discord.status(), Status::Connected { pending_in: Some(s), .. } if (1..=20).contains(&s)),
         );
         assert_eq!(fake.state().activities.len(), 5);
+    }
+
+    fn pending(status: &Status) -> bool {
+        matches!(
+            status,
+            Status::Connected {
+                pending_in: Some(_),
+                ..
+            }
+        )
+    }
+
+    #[test]
+    fn edit_right_after_an_update_waits_15_seconds() {
+        let fake = fake::Discord::default();
+        let discord = start(&fake);
+        assert!(discord.apply(&request("Hello")).is_ok());
+        eventually("connection", || connected(&discord.status()));
+        assert!(discord.update(&request("Hello again")).is_ok());
+        eventually(
+            "delay",
+            || matches!(discord.status(), Status::Connected { pending_in: Some(s), .. } if (1..=15).contains(&s)),
+        );
+        assert_eq!(fake.state().activities.len(), 1);
+    }
+
+    #[test]
+    fn send_now_skips_the_wait() {
+        let fake = fake::Discord::default();
+        let discord = start(&fake);
+        assert!(discord.apply(&request("Hello")).is_ok());
+        eventually("connection", || connected(&discord.status()));
+        assert!(discord.update(&request("Edited")).is_ok());
+        eventually("delay", || pending(&discord.status()));
+        assert!(discord.apply(&request("Edited")).is_ok());
+        eventually("second update", || fake.state().activities.len() == 2);
+        eventually("nothing pending", || connected(&discord.status()));
+    }
+
+    #[test]
+    fn going_back_to_the_shown_activity_cancels_the_wait() {
+        let fake = fake::Discord::default();
+        let discord = start(&fake);
+        assert!(discord.apply(&request("Hello")).is_ok());
+        eventually("connection", || connected(&discord.status()));
+        assert!(discord.update(&request("Edited")).is_ok());
+        eventually("delay", || pending(&discord.status()));
+        assert!(discord.update(&request("Hello")).is_ok());
+        eventually("nothing pending", || connected(&discord.status()));
+        thread::sleep(Duration::from_millis(100));
+        assert_eq!(fake.state().activities.len(), 1);
     }
 
     #[test]

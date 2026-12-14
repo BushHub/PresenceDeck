@@ -1,0 +1,437 @@
+//! The deck: the saved profiles and which one is on air.
+//!
+//! The deck decides what Discord should show and returns it as a [`ToDiscord`];
+//! the caller passes that on to the Discord thread. So the deck itself never
+//! waits and is easy to test.
+
+use std::io;
+use std::path::PathBuf;
+
+use serde::Serialize;
+
+use super::Profile;
+use super::store::Store;
+use crate::discord::{FieldError, Request};
+
+/// What Discord should do after a change.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ToDiscord {
+    Nothing,
+    /// The user asked for it: send at once.
+    Now(Request),
+    /// An edit of the profile on air: send within the 15 second limit.
+    Later(Request),
+    Stop,
+}
+
+/// The profile on air.
+struct Live {
+    id: String,
+    /// When it went on air, in milliseconds.
+    on: u64,
+    /// The version Discord showed before edits that still wait to go out.
+    /// "Cancel" brings it back.
+    base: Option<Profile>,
+}
+
+/// What the window shows.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckState {
+    pub profiles: Vec<Profile>,
+    pub live: Option<LiveState>,
+    /// When PresenceDeck started, in milliseconds.
+    pub launched: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveState {
+    pub id: String,
+    pub on: u64,
+}
+
+#[derive(Serialize)]
+pub struct Created {
+    pub state: DeckState,
+    pub id: String,
+}
+
+#[derive(Serialize)]
+pub struct Saved {
+    pub state: DeckState,
+    pub errors: Vec<FieldError>,
+}
+
+pub struct Deck {
+    store: Store,
+    live: Option<Live>,
+    launched: u64,
+}
+
+impl Deck {
+    /// Opens the profiles in `dir`. With no profiles yet, saves `first`.
+    pub fn open(dir: PathBuf, first: Profile, launched: u64) -> io::Result<Self> {
+        let mut store = Store::open(dir)?;
+        if store.profiles().is_empty() {
+            store.insert(first, None)?;
+        }
+        Ok(Self {
+            store,
+            live: None,
+            launched,
+        })
+    }
+
+    pub fn state(&self) -> DeckState {
+        DeckState {
+            profiles: self.store.profiles().to_vec(),
+            live: self.live.as_ref().map(|live| LiveState {
+                id: live.id.clone(),
+                on: live.on,
+            }),
+            launched: self.launched,
+        }
+    }
+
+    pub fn live_id(&self) -> Option<&str> {
+        self.live.as_ref().map(|live| live.id.as_str())
+    }
+
+    /// Adds `profile` at the end of the list and returns its id.
+    pub fn create(&mut self, profile: Profile) -> io::Result<String> {
+        self.store.insert(profile, None)
+    }
+
+    /// Copies a profile right below it, under the title `title`.
+    pub fn duplicate(&mut self, id: &str, title: String) -> io::Result<Option<String>> {
+        let (Some(source), Some(index)) = (self.store.get(id), self.store.index(id)) else {
+            return Ok(None);
+        };
+        let copy = Profile {
+            title,
+            ..source.clone()
+        };
+        self.store.insert(copy, Some(index + 1)).map(Some)
+    }
+
+    pub fn remove(&mut self, id: &str) -> io::Result<ToDiscord> {
+        if !self.store.remove(id)? {
+            return Ok(ToDiscord::Nothing);
+        }
+        if self.live_id() == Some(id) {
+            self.live = None;
+            return Ok(ToDiscord::Stop);
+        }
+        Ok(ToDiscord::Nothing)
+    }
+
+    pub fn reorder(&mut self, id: &str, index: usize) -> io::Result<()> {
+        self.store.reorder(id, index).map(drop)
+    }
+
+    /// Saves an edited profile, even with errors, and returns them. An edit
+    /// of the profile on air goes to Discord once it has no errors.
+    /// `pending` tells whether Discord still waits for an earlier edit.
+    pub fn save(
+        &mut self,
+        profile: Profile,
+        pending: bool,
+        now: u64,
+    ) -> io::Result<(Vec<FieldError>, ToDiscord)> {
+        let errors = profile.validate(now);
+        let id = profile.id.clone();
+        let Some(old) = self.store.update(profile)? else {
+            return Ok((errors, ToDiscord::Nothing));
+        };
+        let Some(live) = self.live.as_mut().filter(|live| live.id == id) else {
+            return Ok((errors, ToDiscord::Nothing));
+        };
+        if !errors.is_empty() {
+            // Discord keeps the last good version until the errors are fixed.
+            return Ok((errors, ToDiscord::Nothing));
+        }
+        if !pending || live.base.is_none() {
+            live.base = Some(old);
+        }
+        let on = live.on;
+        Ok((errors, self.send(&id, on, false)))
+    }
+
+    /// Puts a profile on air from `now`, or returns what keeps it back.
+    pub fn go_live(&mut self, id: &str, now: u64) -> Result<ToDiscord, Vec<FieldError>> {
+        let Some(profile) = self.store.get(id) else {
+            return Ok(ToDiscord::Nothing);
+        };
+        let errors = profile.validate(now);
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+        // Going on air again keeps the timer running.
+        let on = match &self.live {
+            Some(live) if live.id == id => live.on,
+            _ => now,
+        };
+        self.live = Some(Live {
+            id: id.to_owned(),
+            on,
+            base: None,
+        });
+        Ok(self.send(id, on, true))
+    }
+
+    pub fn stop(&mut self) -> ToDiscord {
+        match self.live.take() {
+            Some(_) => ToDiscord::Stop,
+            None => ToDiscord::Nothing,
+        }
+    }
+
+    /// Sends waiting edits of the profile on air without waiting.
+    pub fn send_now(&mut self) -> ToDiscord {
+        let Some(live) = &mut self.live else {
+            return ToDiscord::Nothing;
+        };
+        live.base = None;
+        let (id, on) = (live.id.clone(), live.on);
+        self.send(&id, on, true)
+    }
+
+    /// Brings back the version Discord shows, dropping edits that wait.
+    pub fn revert(&mut self) -> io::Result<ToDiscord> {
+        let Some(base) = self.live.as_mut().and_then(|live| live.base.take()) else {
+            return Ok(ToDiscord::Nothing);
+        };
+        let Some(live) = &self.live else {
+            return Ok(ToDiscord::Nothing);
+        };
+        let (id, on) = (live.id.clone(), live.on);
+        if self.store.update(base)?.is_none() {
+            return Ok(ToDiscord::Nothing);
+        }
+        Ok(self.send(&id, on, false))
+    }
+
+    fn send(&self, id: &str, on: u64, now: bool) -> ToDiscord {
+        match self.store.get(id) {
+            Some(profile) => {
+                let request = profile.request(on, self.launched);
+                if now {
+                    ToDiscord::Now(request)
+                } else {
+                    ToDiscord::Later(request)
+                }
+            }
+            None => ToDiscord::Nothing,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Timer;
+    use super::super::store::tests::TempDir;
+    use super::*;
+
+    const NOW: u64 = 1_765_000_000_000;
+
+    fn first() -> Profile {
+        Profile {
+            title: "My profile".into(),
+            ..Profile::default()
+        }
+    }
+
+    fn deck(dir: &TempDir) -> Deck {
+        match Deck::open(dir.0.clone(), first(), NOW - 1000) {
+            Ok(deck) => deck,
+            Err(err) => panic!("deck does not open: {err}"),
+        }
+    }
+
+    fn details(send: &ToDiscord) -> Option<&str> {
+        match send {
+            ToDiscord::Now(request) | ToDiscord::Later(request) => {
+                Some(request.activity.details.as_str())
+            }
+            _ => None,
+        }
+    }
+
+    fn edit(deck: &Deck, id: &str, text: &str) -> Profile {
+        let mut profile = deck
+            .store
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| panic!("no profile {id}"));
+        profile.activity.details = text.into();
+        profile
+    }
+
+    #[test]
+    fn first_start_has_one_profile() {
+        let dir = TempDir::new("first");
+        let deck = deck(&dir);
+        let state = deck.state();
+        assert_eq!(state.profiles.len(), 1);
+        assert_eq!(state.profiles[0].title, "My profile");
+        assert!(state.live.is_none());
+        // A second start does not add another one.
+        drop(deck);
+        assert_eq!(self::deck(&dir).state().profiles.len(), 1);
+    }
+
+    #[test]
+    fn going_live_sends_at_once_with_the_timer() -> io::Result<()> {
+        let dir = TempDir::new("live");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        deck.save(edit(&deck, &id, "Coding"), false, NOW)?;
+        let sent = deck.go_live(&id, NOW).unwrap_or(ToDiscord::Nothing);
+        let ToDiscord::Now(request) = sent else {
+            panic!("expected an immediate send, got {sent:?}");
+        };
+        assert_eq!(request.activity.details, "Coding");
+        assert_eq!(request.activity.timestamps.start, Some(NOW));
+        assert_eq!(deck.state().live.map(|l| l.id), Some(id));
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_profile_does_not_go_live() -> io::Result<()> {
+        let dir = TempDir::new("invalid");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        let (errors, send) = deck.save(edit(&deck, &id, "x"), false, NOW)?;
+        assert_eq!(errors[0].field, "details");
+        assert_eq!(send, ToDiscord::Nothing);
+        let refused = deck.go_live(&id, NOW).err().unwrap_or_default();
+        assert_eq!(refused[0].field, "details");
+        assert!(deck.state().live.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn edits_on_air_go_later_and_can_be_cancelled() -> io::Result<()> {
+        let dir = TempDir::new("edits");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        deck.save(edit(&deck, &id, "One"), false, NOW)?;
+        assert!(deck.go_live(&id, NOW).is_ok());
+
+        let (_, send) = deck.save(edit(&deck, &id, "Two"), false, NOW + 1000)?;
+        assert!(matches!(send, ToDiscord::Later(_)));
+        assert_eq!(details(&send), Some("Two"));
+        // The timer keeps its start across edits.
+        if let ToDiscord::Later(request) = &send {
+            assert_eq!(request.activity.timestamps.start, Some(NOW));
+        }
+        // Discord now waits: more edits keep "One" as the version to go back to.
+        deck.save(edit(&deck, &id, "Three"), true, NOW + 2000)?;
+        let back = deck.revert()?;
+        assert_eq!(details(&back), Some("One"));
+        assert_eq!(
+            deck.store.get(&id).map(|p| p.activity.details.as_str()),
+            Some("One")
+        );
+        // Nothing left to cancel.
+        assert_eq!(deck.revert()?, ToDiscord::Nothing);
+        Ok(())
+    }
+
+    #[test]
+    fn broken_edit_on_air_keeps_the_last_good_version() -> io::Result<()> {
+        let dir = TempDir::new("broken-edit");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        assert!(deck.go_live(&id, NOW).is_ok());
+        let (errors, send) = deck.save(edit(&deck, &id, "x"), false, NOW)?;
+        assert!(!errors.is_empty());
+        assert_eq!(send, ToDiscord::Nothing);
+        Ok(())
+    }
+
+    #[test]
+    fn editing_another_profile_sends_nothing() -> io::Result<()> {
+        let dir = TempDir::new("other");
+        let mut deck = deck(&dir);
+        let live = deck.state().profiles[0].id.clone();
+        let other = deck.create(first())?;
+        assert!(deck.go_live(&live, NOW).is_ok());
+        let (_, send) = deck.save(edit(&deck, &other, "Hello"), false, NOW)?;
+        assert_eq!(send, ToDiscord::Nothing);
+        Ok(())
+    }
+
+    #[test]
+    fn switching_profiles_restarts_the_timer_but_relive_keeps_it() -> io::Result<()> {
+        let dir = TempDir::new("switch");
+        let mut deck = deck(&dir);
+        let a = deck.state().profiles[0].id.clone();
+        let b = deck.create(first())?;
+        assert!(deck.go_live(&a, NOW).is_ok());
+        assert!(deck.go_live(&a, NOW + 5000).is_ok());
+        assert_eq!(deck.state().live.map(|l| l.on), Some(NOW));
+        assert!(deck.go_live(&b, NOW + 9000).is_ok());
+        assert_eq!(
+            deck.state().live.map(|l| (l.id, l.on)),
+            Some((b, NOW + 9000))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn since_launch_uses_the_start_of_the_app() -> io::Result<()> {
+        let dir = TempDir::new("launch");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        let mut profile = edit(&deck, &id, "");
+        profile.timer = Timer::SinceLaunch;
+        deck.save(profile, false, NOW)?;
+        let Ok(ToDiscord::Now(request)) = deck.go_live(&id, NOW) else {
+            panic!("profile did not go live");
+        };
+        assert_eq!(request.activity.timestamps.start, Some(NOW - 1000));
+        Ok(())
+    }
+
+    #[test]
+    fn removing_the_live_profile_stops_discord() -> io::Result<()> {
+        let dir = TempDir::new("remove-live");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        assert!(deck.go_live(&id, NOW).is_ok());
+        assert_eq!(deck.remove(&id)?, ToDiscord::Stop);
+        assert!(deck.state().live.is_none());
+        assert_eq!(deck.stop(), ToDiscord::Nothing);
+        Ok(())
+    }
+
+    #[test]
+    fn duplicate_goes_right_below_its_source() -> io::Result<()> {
+        let dir = TempDir::new("duplicate");
+        let mut deck = deck(&dir);
+        let a = deck.state().profiles[0].id.clone();
+        deck.create(first())?;
+        let copy = deck.duplicate(&a, "My profile (copy)".into())?;
+        let state = deck.state();
+        assert_eq!(Some(state.profiles[1].id.clone()), copy);
+        assert_eq!(state.profiles[1].title, "My profile (copy)");
+        assert_eq!(deck.duplicate("nope", String::new())?, None);
+        Ok(())
+    }
+
+    #[test]
+    fn send_now_skips_the_wait() -> io::Result<()> {
+        let dir = TempDir::new("send-now");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        assert!(deck.go_live(&id, NOW).is_ok());
+        deck.save(edit(&deck, &id, "Later"), true, NOW)?;
+        let send = deck.send_now();
+        assert!(matches!(send, ToDiscord::Now(_)));
+        assert_eq!(details(&send), Some("Later"));
+        assert_eq!(deck.revert()?, ToDiscord::Nothing);
+        Ok(())
+    }
+}

@@ -2,6 +2,7 @@ import type { FieldError, Problem } from './core';
 import { t, type MessageKey } from './i18n';
 
 const LABELS: Record<string, MessageKey> = {
+  title: 'field.title',
   clientId: 'field.clientId',
   name: 'field.name',
   details: 'field.details',
@@ -14,8 +15,8 @@ const LABELS: Record<string, MessageKey> = {
   'small.image': 'field.smallImage',
   'small.text': 'field.smallText',
   'small.url': 'field.smallUrl',
-  'timestamps.start': 'field.timestampsStart',
-  'timestamps.end': 'field.timestampsEnd',
+  'timer.start': 'field.timerStart',
+  'timer.minutes': 'field.timerMinutes',
   'party.id': 'field.partyId',
   'party.size': 'field.partySize',
   'party.max': 'field.partyMax',
@@ -42,7 +43,10 @@ function problemText(field: string, problem: Problem): string {
     case 'clientId':
       return t('error.clientId');
     case 'needs':
-      return t('error.needs', { field: fieldLabel(problem.field) });
+      // A button needs both halves; the missing one says so.
+      return field.startsWith('buttons.')
+        ? t('error.buttonPair')
+        : t('error.needs', { field: fieldLabel(problem.field) });
     case 'order':
       return t(field.startsWith('party') ? 'error.orderParty' : 'error.orderTime');
     case 'timestamp':
@@ -51,6 +55,10 @@ function problemText(field: string, problem: Problem): string {
       return t('error.positive');
     case 'tooMany':
       return t('error.tooMany', { max: problem.max });
+    case 'range':
+      return t('error.range', { min: problem.min, max: problem.max });
+    case 'future':
+      return t('error.future');
   }
 }
 
