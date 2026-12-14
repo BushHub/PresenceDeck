@@ -67,4 +67,6 @@ Pull request'ы направляйте в `dev`.
 
 ## Лицензия
 
-[GPL-3.0](LICENSE). Проект не связан с Discord Inc.
+Код открыт по [GPL-3.0](LICENSE). Имя PresenceDeck и логотип в лицензию не
+входят: свою версию называйте по-своему и ставьте свой значок. Подробнее в
+[TRADEMARKS.md](TRADEMARKS.md). Проект не связан с Discord Inc.

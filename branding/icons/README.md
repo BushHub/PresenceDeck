@@ -1,5 +1,8 @@
 # PresenceDeck icons
 
+These files are not covered by GPL-3.0: © BUSH, all rights reserved. Forks
+use their own icons. See [TRADEMARKS.en.md](../../TRADEMARKS.en.md).
+
 The app icon is a light keycap with an activity card on its face: an image
 square, two text lines and a status LED. The tray icon is a solid keycap
 silhouette with cut-outs and a round status badge in the bottom-right corner.
