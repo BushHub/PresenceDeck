@@ -5,3 +5,4 @@ branding/
 .github/assets/
 package-lock.json
 *.md
+site/
