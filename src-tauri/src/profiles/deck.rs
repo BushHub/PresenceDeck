@@ -32,6 +32,10 @@ struct Live {
     /// The version Discord showed before edits that still wait to go out.
     /// "Cancel" brings it back.
     base: Option<Profile>,
+    /// Details typed in the tray panel. They replace the profile's details
+    /// in Discord until another profile goes on air or the profile's own
+    /// details are edited. The profile itself does not change.
+    details: Option<String>,
 }
 
 /// What the window shows.
@@ -40,6 +44,9 @@ struct Live {
 pub struct DeckState {
     pub profiles: Vec<Profile>,
     pub live: Option<LiveState>,
+    /// The profile the on/off switch puts on air: the one on air, else the
+    /// one on air last, else the first one.
+    pub resume: Option<String>,
     /// When PresenceDeck started, in milliseconds.
     pub launched: u64,
 }
@@ -49,6 +56,8 @@ pub struct DeckState {
 pub struct LiveState {
     pub id: String,
     pub on: u64,
+    /// Details typed in the tray panel, shown instead of the profile's.
+    pub details: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -66,6 +75,8 @@ pub struct Saved {
 pub struct Deck {
     store: Store,
     live: Option<Live>,
+    /// The profile that was on air last in this run.
+    last: Option<String>,
     launched: u64,
 }
 
@@ -79,6 +90,7 @@ impl Deck {
         Ok(Self {
             store,
             live: None,
+            last: None,
             launched,
         })
     }
@@ -89,13 +101,70 @@ impl Deck {
             live: self.live.as_ref().map(|live| LiveState {
                 id: live.id.clone(),
                 on: live.on,
+                details: live.details.clone(),
             }),
+            resume: self.resume_id().map(str::to_owned),
             launched: self.launched,
         }
     }
 
     pub fn live_id(&self) -> Option<&str> {
         self.live.as_ref().map(|live| live.id.as_str())
+    }
+
+    /// The profile the on/off switch puts on air.
+    pub fn resume_id(&self) -> Option<&str> {
+        self.live_id()
+            .or(self.last.as_deref())
+            .filter(|id| self.store.get(id).is_some())
+            .or_else(|| self.store.profiles().first().map(|p| p.id.as_str()))
+    }
+
+    /// Turns the activity off, or puts the profile from [`Self::resume_id`]
+    /// on air.
+    pub fn toggle(&mut self, now: u64) -> Result<ToDiscord, Vec<FieldError>> {
+        if self.live.is_some() {
+            return Ok(self.stop());
+        }
+        match self.resume_id().map(str::to_owned) {
+            Some(id) => self.go_live(&id, now),
+            None => Ok(ToDiscord::Nothing),
+        }
+    }
+
+    /// Shows `text` as the details of the profile on air without changing
+    /// the profile. `None`, or the profile's own details, brings those back.
+    pub fn quick_details(
+        &mut self,
+        text: Option<String>,
+        now: u64,
+    ) -> Result<ToDiscord, Vec<FieldError>> {
+        let Some(live) = &self.live else {
+            return Ok(ToDiscord::Nothing);
+        };
+        let Some(profile) = self.store.get(&live.id) else {
+            return Ok(ToDiscord::Nothing);
+        };
+        let text = text
+            .map(|text| text.trim().to_owned())
+            .filter(|text| *text != profile.activity.details.trim());
+        if let Some(text) = &text {
+            let mut shown = profile.clone();
+            shown.activity.details.clone_from(text);
+            let errors = shown.validate(now);
+            if !errors.is_empty() {
+                return Err(errors);
+            }
+        }
+        let Some(live) = self.live.as_mut() else {
+            return Ok(ToDiscord::Nothing);
+        };
+        if live.details == text {
+            return Ok(ToDiscord::Nothing);
+        }
+        live.details = text;
+        let (id, on) = (live.id.clone(), live.on);
+        Ok(self.send(&id, on, true))
     }
 
     /// Adds `profile` at the end of the list and returns its id.
@@ -118,6 +187,9 @@ impl Deck {
     pub fn remove(&mut self, id: &str) -> io::Result<ToDiscord> {
         if !self.store.remove(id)? {
             return Ok(ToDiscord::Nothing);
+        }
+        if self.last.as_deref() == Some(id) {
+            self.last = None;
         }
         if self.live_id() == Some(id) {
             self.live = None;
@@ -151,6 +223,12 @@ impl Deck {
             // Discord keeps the last good version until the errors are fixed.
             return Ok((errors, ToDiscord::Nothing));
         }
+        // Editing the details in the window takes back the ones typed in
+        // the tray panel.
+        let edited = self.store.get(&id).map(|p| &p.activity.details);
+        if edited != Some(&old.activity.details) {
+            live.details = None;
+        }
         if !pending || live.base.is_none() {
             live.base = Some(old);
         }
@@ -176,7 +254,9 @@ impl Deck {
             id: id.to_owned(),
             on,
             base: None,
+            details: None,
         });
+        self.last = Some(id.to_owned());
         Ok(self.send(id, on, true))
     }
 
@@ -215,7 +295,11 @@ impl Deck {
     fn send(&self, id: &str, on: u64, now: bool) -> ToDiscord {
         match self.store.get(id) {
             Some(profile) => {
-                let request = profile.request(on, self.launched);
+                let mut request = profile.request(on, self.launched);
+                let quick = self.live.as_ref().filter(|live| live.id == id);
+                if let Some(text) = quick.and_then(|live| live.details.as_ref()) {
+                    request.activity.details.clone_from(text);
+                }
                 if now {
                     ToDiscord::Now(request)
                 } else {
@@ -432,6 +516,117 @@ mod tests {
         assert!(matches!(send, ToDiscord::Now(_)));
         assert_eq!(details(&send), Some("Later"));
         assert_eq!(deck.revert()?, ToDiscord::Nothing);
+        Ok(())
+    }
+    #[test]
+    fn toggle_turns_off_and_back_on_the_last_profile() -> io::Result<()> {
+        let dir = TempDir::new("toggle");
+        let mut deck = deck(&dir);
+        let a = deck.state().profiles[0].id.clone();
+        let b = deck.create(first())?;
+        // Nothing went on air yet: the switch takes the first profile.
+        assert_eq!(deck.state().resume, Some(a.clone()));
+        assert!(deck.go_live(&b, NOW).is_ok());
+        assert_eq!(deck.toggle(NOW + 1000), Ok(ToDiscord::Stop));
+        assert!(deck.state().live.is_none());
+        assert_eq!(deck.state().resume, Some(b.clone()));
+        let back = deck.toggle(NOW + 2000);
+        assert!(matches!(back, Ok(ToDiscord::Now(_))));
+        assert_eq!(deck.state().live.map(|l| l.id), Some(b.clone()));
+        // A removed profile is not brought back.
+        deck.stop();
+        deck.remove(&b)?;
+        assert_eq!(deck.state().resume, Some(a));
+        Ok(())
+    }
+
+    #[test]
+    fn toggle_refuses_a_broken_profile() -> io::Result<()> {
+        let dir = TempDir::new("toggle-broken");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        deck.save(edit(&deck, &id, "x"), false, NOW)?;
+        let refused = deck.toggle(NOW).err().unwrap_or_default();
+        assert_eq!(refused[0].field, "details");
+        assert!(deck.state().live.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn quick_details_replace_the_profile_details_in_discord_only() -> io::Result<()> {
+        let dir = TempDir::new("quick");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        deck.save(edit(&deck, &id, "Coding"), false, NOW)?;
+        // Off air there is nothing to change.
+        assert_eq!(
+            deck.quick_details(Some("Lunch".into()), NOW),
+            Ok(ToDiscord::Nothing)
+        );
+        assert!(deck.go_live(&id, NOW).is_ok());
+
+        let sent = deck.quick_details(Some(" Lunch ".into()), NOW + 1000);
+        let Ok(ToDiscord::Now(request)) = &sent else {
+            panic!("expected an immediate send, got {sent:?}");
+        };
+        assert_eq!(request.activity.details, "Lunch");
+        // The timer keeps running and the profile keeps its own details.
+        assert_eq!(request.activity.timestamps.start, Some(NOW));
+        assert_eq!(
+            deck.store.get(&id).map(|p| p.activity.details.as_str()),
+            Some("Coding")
+        );
+        let live = deck.state().live.and_then(|l| l.details);
+        assert_eq!(live.as_deref(), Some("Lunch"));
+        // The same text again sends nothing.
+        assert_eq!(
+            deck.quick_details(Some("Lunch".into()), NOW),
+            Ok(ToDiscord::Nothing)
+        );
+
+        // Too short for Discord: refused, the last text stays.
+        let refused = deck.quick_details(Some("x".into()), NOW).err();
+        assert_eq!(refused.unwrap_or_default()[0].field, "details");
+        assert_eq!(
+            deck.state().live.and_then(|l| l.details).as_deref(),
+            Some("Lunch")
+        );
+
+        // The profile's own text, or none, brings it back.
+        let back = deck.quick_details(Some("Coding".into()), NOW);
+        assert_eq!(back.as_ref().ok().and_then(details), Some("Coding"));
+        assert!(deck.state().live.and_then(|l| l.details).is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn quick_details_last_until_another_profile_or_an_edit() -> io::Result<()> {
+        let dir = TempDir::new("quick-end");
+        let mut deck = deck(&dir);
+        let a = deck.state().profiles[0].id.clone();
+        let b = deck.create(first())?;
+        assert!(deck.go_live(&a, NOW).is_ok());
+        assert!(deck.quick_details(Some("Lunch".into()), NOW).is_ok());
+
+        // Edits of other fields keep the typed details.
+        let mut renamed = edit(&deck, &a, "");
+        renamed.title = "Renamed".into();
+        let (_, send) = deck.save(renamed, false, NOW)?;
+        assert_eq!(details(&send), Some("Lunch"));
+
+        // Editing the details in the window takes them back.
+        let (_, send) = deck.save(edit(&deck, &a, "Writing"), false, NOW)?;
+        assert_eq!(details(&send), Some("Writing"));
+        assert!(deck.state().live.and_then(|l| l.details).is_none());
+
+        assert!(deck.quick_details(Some("Lunch".into()), NOW).is_ok());
+        assert!(deck.go_live(&b, NOW).is_ok());
+        assert!(deck.state().live.and_then(|l| l.details).is_none());
+        // Off and on again starts without them too.
+        assert!(deck.quick_details(Some("Lunch".into()), NOW).is_ok());
+        deck.stop();
+        let back = deck.toggle(NOW);
+        assert_eq!(back.as_ref().ok().and_then(details), Some(""));
         Ok(())
     }
 }
