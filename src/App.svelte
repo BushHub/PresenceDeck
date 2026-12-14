@@ -23,7 +23,7 @@
   import Icon from './lib/Icon.svelte';
   import ImagePicker from './lib/ImagePicker.svelte';
   import Preview from './lib/Preview.svelte';
-  import { ticker } from './lib/ticker.svelte';
+  import { clockNow as time } from './lib/ticker.svelte';
   import { clock } from './lib/time';
 
   let { app }: { app: AppState } = $props();
@@ -48,7 +48,6 @@
   let failure: string | null = $state(null);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const time = ticker();
   const live = $derived(deck.live);
   const isLive = $derived(live !== null && live.id === selectedId);
   const user = $derived(discord.state === 'connected' ? discord.user : null);

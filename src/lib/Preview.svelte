@@ -11,7 +11,7 @@
   import { t } from './i18n';
   import Icon from './Icon.svelte';
   import { previewUrl } from './library';
-  import { ticker } from './ticker.svelte';
+  import { clockNow as time } from './ticker.svelte';
   import { clock } from './time';
 
   let {
@@ -33,7 +33,6 @@
     onpick?: (part: Part) => void;
   } = $props();
 
-  const time = ticker();
   // The preview of a profile off air starts its clock when it is opened.
   const opened = Date.now();
 
