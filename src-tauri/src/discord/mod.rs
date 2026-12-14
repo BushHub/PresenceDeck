@@ -694,9 +694,11 @@ mod tests {
         let mut other = request("Hello");
         other.client_id = "98765432109876543".into();
         assert!(discord.apply(&other).is_ok());
-        eventually("second session", || fake.state().connections == 2);
-        eventually("connection", || connected(&discord.status()));
-        assert_eq!(fake.state().activities.len(), 2);
+        // The status stays "connected" across the switch, so wait for the
+        // activity of the second session itself.
+        eventually("second session", || fake.state().activities.len() == 2);
+        assert_eq!(fake.state().connections, 2);
+        assert!(connected(&discord.status()));
     }
 
     #[test]
