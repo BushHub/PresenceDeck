@@ -66,4 +66,6 @@ Pull requests go to `dev`.
 
 ## License
 
-[GPL-3.0](LICENSE). Not affiliated with Discord Inc.
+The code is open under [GPL-3.0](LICENSE). The PresenceDeck name and logo are
+not part of the license: give your version its own name and icon. See
+[TRADEMARKS.en.md](TRADEMARKS.en.md). Not affiliated with Discord Inc.
