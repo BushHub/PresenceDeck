@@ -359,12 +359,6 @@
           />
           {#if errors['party.max']}<span class="err">{errors['party.max']}</span>{/if}
         </div>
-        <Field
-          label={t('field.partyId')}
-          max={128}
-          error={errors['party.id']}
-          bind:value={profile.activity.party.id}
-        />
       </div>
     </div>
 

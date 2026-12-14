@@ -100,7 +100,7 @@
   "help.state": "The second line. The party size is set on the Fields tab.",
   "help.buttons": "Up to two buttons with links. Everyone but you can see them.",
   "help.more": "Links on lines and images, party, own app",
-  "help.party": "Discord shows a people icon and “2 of 5” under the state. The party ID is only needed for join invites, you can leave it empty.",
+  "help.party": "Discord shows a people icon and “2 of 5” under the state.",
   "help.sharedApp": "Built-in PresenceDeck app",
   "help.clientId": "Empty: the built-in app, nothing to set up. An own app gives your own icon and pictures.",
   "help.rangeBar": "The progress bar shows only for Listening and Watching; for the others Discord shows the time left.",
