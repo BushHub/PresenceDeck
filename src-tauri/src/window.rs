@@ -20,8 +20,8 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     // so there is no blank flash in either theme.
     WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default())
         .title("PresenceDeck")
-        .inner_size(960.0, 640.0)
-        .min_inner_size(720.0, 480.0)
+        .inner_size(1200.0, 760.0)
+        .min_inner_size(960.0, 640.0)
         .center()
         .visible(false)
         .build()?;
