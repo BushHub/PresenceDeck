@@ -63,9 +63,8 @@ pub fn show_status(app: &AppHandle, status: &Status) {
     let (Some(tray), Some(core)) = (app.tray_by_id(TRAY), app.try_state::<Core>()) else {
         return;
     };
-    report(icon(app, Look::of(status)).and_then(|image| tray.set_icon(Some(image))));
-    #[cfg(target_os = "macos")]
-    report(tray.set_icon_as_template(true));
+    // Template only on macOS; elsewhere this sets a plain icon.
+    report(icon(app, Look::of(status)).and_then(|image| tray.set_icon_templated(Some(image))));
     report(tray.set_tooltip(Some(tooltip(core.locale, status))));
 }
 
