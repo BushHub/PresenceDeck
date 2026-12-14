@@ -7,12 +7,12 @@
 </script>
 
 <script lang="ts">
-  import type { Profile, Timer } from './core';
+  import type { Profile } from './core';
   import { t } from './i18n';
   import Icon from './Icon.svelte';
   import { previewUrl } from './library';
   import { clockNow as time } from './ticker.svelte';
-  import { clock } from './time';
+  import { timeLine } from './timeline';
 
   let {
     profile,
@@ -54,63 +54,7 @@
         ? t('preview.partySize', { size: activity.party.size })
         : t('preview.party', { size: activity.party.size, max: activity.party.max }),
   );
-  const progress = $derived(
-    profile.timer.mode === 'range' &&
-      (activity.kind === 'listening' || activity.kind === 'watching'),
-  );
-
-  interface Line {
-    text: string;
-    /** 0..1 for a progress bar. */
-    share: number | null;
-    total: string;
-    /** Discord shows a game's time as a bare green clock with a gamepad. */
-    game: boolean;
-  }
-
-  function timeLine(timer: Timer, now: number): Line | null {
-    const start = on ?? opened;
-    const minutes = (m: number): number => start + m * 60_000;
-    switch (timer.mode) {
-      case 'off':
-        return null;
-      case 'sinceOn':
-        return elapsed(now - start);
-      case 'sinceLaunch':
-        return elapsed(now - launched);
-      case 'since':
-        return elapsed(now - timer.start);
-      case 'countdown':
-        return left(minutes(timer.minutes) - now);
-      case 'range': {
-        const end = minutes(timer.minutes);
-        if (!progress) {
-          return left(end - now);
-        }
-        const length = end - start;
-        const passed = Math.min(Math.max(now - start, 0), length);
-        return {
-          text: clock(passed),
-          share: length > 0 ? passed / length : 1,
-          total: clock(length),
-          game: false,
-        };
-      }
-    }
-  }
-
-  const elapsed = (ms: number): Line =>
-    activity.kind === 'playing'
-      ? { text: clock(ms), share: null, total: '', game: true }
-      : { text: t('preview.elapsed', { time: clock(ms) }), share: null, total: '', game: false };
-  const left = (ms: number): Line => ({
-    text: t('preview.left', { time: clock(ms) }),
-    share: null,
-    total: '',
-    game: false,
-  });
-
-  const line = $derived(timeLine(profile.timer, time.now));
+  const line = $derived(timeLine(profile, on ?? opened, launched, time.now));
   const initial = $derived((user ?? t('preview.you')).slice(0, 1).toUpperCase());
 </script>
 

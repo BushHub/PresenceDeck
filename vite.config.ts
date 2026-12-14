@@ -17,6 +17,11 @@ export default defineConfig({
   },
   envPrefix: ['VITE_', 'TAURI_ENV_'],
   build: {
+    // The main window and the tray panel are separate pages, so the panel
+    // loads only its own code.
+    rollupOptions: {
+      input: { main: 'index.html', panel: 'panel.html' },
+    },
     target: 'es2022',
     minify: !process.env['TAURI_ENV_DEBUG'],
     sourcemap: Boolean(process.env['TAURI_ENV_DEBUG']),
