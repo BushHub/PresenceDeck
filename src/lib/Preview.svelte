@@ -64,6 +64,8 @@
     /** 0..1 for a progress bar. */
     share: number | null;
     total: string;
+    /** Discord shows a game's time as a bare green clock with a gamepad. */
+    game: boolean;
   }
 
   function timeLine(timer: Timer, now: number): Line | null {
@@ -91,20 +93,21 @@
           text: clock(passed),
           share: length > 0 ? passed / length : 1,
           total: clock(length),
+          game: false,
         };
       }
     }
   }
 
-  const elapsed = (ms: number): Line => ({
-    text: t('preview.elapsed', { time: clock(ms) }),
-    share: null,
-    total: '',
-  });
+  const elapsed = (ms: number): Line =>
+    activity.kind === 'playing'
+      ? { text: clock(ms), share: null, total: '', game: true }
+      : { text: t('preview.elapsed', { time: clock(ms) }), share: null, total: '', game: false };
   const left = (ms: number): Line => ({
     text: t('preview.left', { time: clock(ms) }),
     share: null,
     total: '',
+    game: false,
   });
 
   const line = $derived(timeLine(profile.timer, time.now));
@@ -176,15 +179,23 @@
               {@render part('details', '', detailsText)}
             </span>
           {/if}
-          {#if activity.state.trim() || party || onpick}
-            {#snippet stateText()}{[activity.state.trim(), party].filter(Boolean).join(' ') ||
-                t('preview.addState')}{/snippet}
-            <span class="line" class:placeholder={!activity.state.trim() && !party}>
+          {#if activity.state.trim() || onpick}
+            {#snippet stateText()}{activity.state.trim() || t('preview.addState')}{/snippet}
+            <span class="line" class:placeholder={!activity.state.trim()}>
               {@render part('state', '', stateText)}
             </span>
           {/if}
-          {#if line && line.share === null}
-            <span class="time">{line.text}</span>
+          {#if party || (line && line.share === null)}
+            <span class="meta">
+              {#if party}
+                <span class="party"><Icon name="people" size={14} />{party}</span>
+              {/if}
+              {#if line && line.share === null}
+                <span class="time" class:game={line.game}>
+                  {#if line.game}<Icon name="games" size={14} />{/if}{line.text}
+                </span>
+              {/if}
+            </span>
           {/if}
         </div>
       </div>
@@ -395,9 +406,34 @@
     color: var(--tx3);
   }
 
-  .time {
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
     color: var(--tx2);
+    font-size: 12px;
+  }
+
+  .party,
+  .time {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .time {
     font-variant-numeric: tabular-nums;
+  }
+
+  .time.game {
+    color: var(--led);
+  }
+
+  @media (prefers-color-scheme: light) {
+    .time.game {
+      color: #15805a;
+    }
   }
 
   .progress {
