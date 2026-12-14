@@ -4,15 +4,19 @@
 //! keeps running in the tray until the user quits from the tray menu.
 
 mod commands;
+mod discord;
 mod i18n;
 mod state;
 mod tray;
 mod window;
 
-use tauri::{Manager, RunEvent, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 
 /// Starts the app with the window closed, in the tray only.
 const MINIMIZED_FLAG: &str = "--minimized";
+
+/// Event the window listens to for Discord status changes.
+const DISCORD_STATUS_EVENT: &str = "discord-status";
 
 /// Runs the app until the user quits.
 pub fn run() -> tauri::Result<()> {
@@ -26,10 +30,18 @@ pub fn run() -> tauri::Result<()> {
         }))
         .invoke_handler(tauri::generate_handler![
             commands::app_state,
+            commands::apply_activity,
+            commands::stop_activity,
             commands::hide_to_tray
         ])
         .setup(move |app| {
-            app.manage(state::Core::new(i18n::Locale::detect()));
+            let handle = app.handle().clone();
+            let discord =
+                discord::Discord::start(move |status| on_discord_status(&handle, status))?;
+            app.manage(state::Core {
+                locale: i18n::Locale::detect(),
+                discord,
+            });
             // Without a tray icon the window is the only way in, so it opens
             // even with --minimized. A later launch also brings it back.
             let tray_ready = tray::create(app.handle())
@@ -58,6 +70,14 @@ pub fn run() -> tauri::Result<()> {
         _ => {}
     });
     Ok(())
+}
+
+/// Shows a new Discord status in the tray and in the window, if it is open.
+fn on_discord_status(app: &AppHandle, status: &discord::Status) {
+    tray::show_status(app, status);
+    if let Err(err) = app.emit(DISCORD_STATUS_EVENT, status) {
+        eprintln!("PresenceDeck: {err}");
+    }
 }
 
 /// Logs an error that has no caller to return it to.

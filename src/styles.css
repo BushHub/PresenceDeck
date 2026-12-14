@@ -8,6 +8,8 @@
   --accent-hover: #5ae4a8;
   --on-accent: #0b2a1c;
   --status-off: #8e8a99;
+  --status-wait: #f5b83d;
+  --danger: #ff6b6b;
 
   color-scheme: dark;
   font-family:
@@ -28,6 +30,8 @@
     --accent: #15805a;
     --accent-hover: #106b4a;
     --on-accent: #ffffff;
+    --status-wait: #b7791f;
+    --danger: #c62828;
 
     color-scheme: light;
   }
