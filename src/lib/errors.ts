@@ -43,7 +43,10 @@ function problemText(field: string, problem: Problem): string {
     case 'clientId':
       return t('error.clientId');
     case 'needs':
-      return t('error.needs', { field: fieldLabel(problem.field) });
+      // A button needs both halves; the missing one says so.
+      return field.startsWith('buttons.')
+        ? t('error.buttonPair')
+        : t('error.needs', { field: fieldLabel(problem.field) });
     case 'order':
       return t(field.startsWith('party') ? 'error.orderParty' : 'error.orderTime');
     case 'timestamp':

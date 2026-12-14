@@ -225,5 +225,6 @@
   "lib.afk": "Away",
   "lib.clock": "Back soon",
   "lib.sun": "Sunny",
-  "lib.snow": "Winter"
+  "lib.snow": "Winter",
+  "error.buttonPair": "A button needs both a label and a link"
 }

@@ -144,7 +144,7 @@
       deck = created.state;
       show(created.id);
       tab = 'fields';
-      renaming = true;
+      await startRename();
     });
 
   const duplicate = (): Promise<void> =>
