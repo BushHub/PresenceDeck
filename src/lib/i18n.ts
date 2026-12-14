@@ -1,0 +1,21 @@
+import en from '../../locales/en.json';
+import ru from '../../locales/ru.json';
+
+export type Messages = typeof en;
+export type MessageKey = keyof Messages;
+export type Locale = 'en' | 'ru';
+
+// Typing ru as Messages makes the type check fail when a key is missing.
+const dictionaries: Record<Locale, Messages> = { en, ru };
+
+let current: Messages = en;
+
+export function setLocale(locale: Locale): void {
+  current = dictionaries[locale];
+  document.documentElement.lang = locale;
+}
+
+/** Returns the text for a key, with `{name}` placeholders filled from params. */
+export function t(key: MessageKey, params: Record<string, string> = {}): string {
+  return current[key].replace(/\{(\w+)\}/g, (match, name: string) => params[name] ?? match);
+}

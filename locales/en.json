@@ -1,0 +1,11 @@
+{
+  "tray.tooltip": "PresenceDeck",
+  "tray.open": "Open PresenceDeck",
+  "tray.quit": "Quit",
+  "app.subtitle": "Discord activity builder",
+  "app.skeleton": "This is the app skeleton. The editor and the Discord connection come in later versions.",
+  "app.version": "Version {version}",
+  "discord.status.off": "Discord is not connected",
+  "window.toTray": "Minimize to tray",
+  "window.toTrayHint": "The window closes, and PresenceDeck keeps running in the tray."
+}
