@@ -11,6 +11,8 @@ pub struct Core {
     pub locale: Locale,
     pub discord: Discord,
     deck: Mutex<Deck>,
+    /// The profile a newly opened window selects, set from the tray.
+    selection: Mutex<Option<String>>,
 }
 
 impl Core {
@@ -19,14 +21,21 @@ impl Core {
             locale,
             discord,
             deck: Mutex::new(deck),
+            selection: Mutex::new(None),
         }
     }
 
     pub fn deck(&self) -> MutexGuard<'_, Deck> {
-        match self.deck.lock() {
-            Ok(guard) => guard,
-            Err(poisoned) => poisoned.into_inner(),
-        }
+        lock(&self.deck)
+    }
+
+    /// Asks the next window that opens to select `id`.
+    pub fn select_on_open(&self, id: Option<String>) {
+        *lock(&self.selection) = id;
+    }
+
+    pub fn take_selection(&self) -> Option<String> {
+        lock(&self.selection).take()
     }
 
     /// Whether Discord still waits for an earlier update.
@@ -55,6 +64,13 @@ impl Core {
         if let Err(errors) = result {
             eprintln!("PresenceDeck: activity refused: {errors:?}");
         }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    match mutex.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
     }
 }
 

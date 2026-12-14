@@ -1,9 +1,27 @@
 //! The main window is created on demand and destroyed when it is closed, so
 //! no webview stays in memory while the app sits in the tray.
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use crate::state::Core;
 
 pub const MAIN: &str = "main";
+
+/// Event that asks an open window to select a profile.
+const SELECT_EVENT: &str = "select-profile";
+
+/// Shows the main window with `profile` selected, for example to show the
+/// errors that kept it from going on air. `None` keeps the selection.
+pub fn open_profile(app: &AppHandle, profile: Option<String>) -> tauri::Result<()> {
+    if let Some(id) = profile {
+        if app.get_webview_window(MAIN).is_some() {
+            app.emit_to(MAIN, SELECT_EVENT, id)?;
+        } else {
+            app.state::<Core>().select_on_open(Some(id));
+        }
+    }
+    show(app)
+}
 
 /// Shows the main window, creating it if it does not exist.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
