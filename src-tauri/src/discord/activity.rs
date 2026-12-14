@@ -87,6 +87,12 @@ pub struct Timestamps {
     pub end: Option<u64>,
 }
 
+impl Timestamps {
+    pub fn is_empty(&self) -> bool {
+        self.start.is_none() && self.end.is_none()
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Party {
@@ -116,6 +122,8 @@ pub struct Activity {
     pub state_url: String,
     pub large: Image,
     pub small: Image,
+    /// Profiles keep a timer mode instead and fill this in when they go on air.
+    #[serde(skip_serializing_if = "Timestamps::is_empty")]
     pub timestamps: Timestamps,
     pub party: Party,
     pub buttons: Vec<Button>,
@@ -155,6 +163,10 @@ pub enum Problem {
     Positive,
     /// More items than allowed.
     TooMany { max: usize },
+    /// A number outside `min..=max`.
+    Range { min: u64, max: u64 },
+    /// A time that has not come yet.
+    Future,
 }
 
 impl Request {

@@ -73,5 +73,9 @@
   "error.positive": "Не меньше 1",
   "error.tooMany": "Не больше {max}",
   "window.toTray": "Свернуть в трей",
-  "window.toTrayHint": "Окно закроется, а PresenceDeck продолжит работать в трее."
+  "window.toTrayHint": "Окно закроется, а PresenceDeck продолжит работать в трее.",
+  "profile.firstTitle": "Мой профиль",
+  "profile.firstDetails": "Настраиваю PresenceDeck",
+  "profile.newTitle": "Новый профиль",
+  "profile.copyTitle": "{title} (копия)"
 }

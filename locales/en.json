@@ -73,5 +73,9 @@
   "error.positive": "At least 1",
   "error.tooMany": "At most {max}",
   "window.toTray": "Minimize to tray",
-  "window.toTrayHint": "The window closes, and PresenceDeck keeps running in the tray."
+  "window.toTrayHint": "The window closes, and PresenceDeck keeps running in the tray.",
+  "profile.firstTitle": "My profile",
+  "profile.firstDetails": "Setting up PresenceDeck",
+  "profile.newTitle": "New profile",
+  "profile.copyTitle": "{title} (copy)"
 }
