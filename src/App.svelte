@@ -23,6 +23,7 @@
   import Icon from './lib/Icon.svelte';
   import ImagePicker from './lib/ImagePicker.svelte';
   import Preview from './lib/Preview.svelte';
+  import TitleBar from './lib/TitleBar.svelte';
   import { clockNow as time } from './lib/ticker.svelte';
   import { clock } from './lib/time';
 
@@ -289,235 +290,243 @@
 />
 
 <div class="window">
-  <nav aria-label={t('nav.label')}>
-    <div class="grp">{t('nav.profiles')}</div>
-    <div class="list">
-      {#each deck.profiles as profile (profile.id)}
-        <button
-          type="button"
-          class="nav"
-          class:on={profile.id === selectedId}
-          aria-current={profile.id === selectedId ? 'page' : undefined}
-          onclick={() => void select(profile.id)}
-        >
-          <span class="name">
-            {(profile.id === selectedId ? draft?.title : profile.title)?.trim() ||
-              t('profile.untitled')}
-          </span>
-          {#if live?.id === profile.id}
-            <span class="dot" data-tone={tone} aria-label={t('live.onAir')}></span>
-          {/if}
-        </button>
-      {/each}
-      <button type="button" class="nav add" onclick={() => void addProfile()}>
-        <Icon name="add" size={18} />{t('nav.newProfile')}
-      </button>
-    </div>
-    <div class="account">
-      <div class="avatar">
-        <span>{(user ?? 'D').slice(0, 1).toUpperCase()}</span>
-        <i data-tone={tone}></i>
-      </div>
-      <div class="who">
-        <span class="user">{user ?? 'Discord'}</span>
-        <span class="state">{statusLine}</span>
-      </div>
-    </div>
-  </nav>
-
-  <main>
-    {#if draft !== null}
-      <div class="head">
-        <div class="title-row">
-          {#if renaming}
-            <input
-              id="title-input"
-              class="in title-input"
-              class:bad={errors['title'] !== undefined}
-              aria-label={t('field.title')}
-              maxlength="60"
-              bind:value={draft.title}
-              onkeydown={(event) => {
-                if (event.key === 'Enter' || event.key === 'Escape') {
-                  renaming = false;
-                }
-              }}
-              onblur={() => {
-                renaming = false;
-              }}
-            />
-          {:else}
-            <h1>
-              <button type="button" class="title" title={t('action.rename')} onclick={startRename}>
-                {draft.title.trim() || t('profile.untitled')}
-              </button>
-            </h1>
-          {/if}
-          {#if isLive && live}
-            <span class="onair">
-              <span class="dot" data-tone={tone}></span>{t('live.onAir')}
-              <span class="num">{clock(time.now - live.on)}</span>
+  <TitleBar frame={app.frame} />
+  <div class="body">
+    <nav aria-label={t('nav.label')}>
+      <div class="grp">{t('nav.profiles')}</div>
+      <div class="list">
+        {#each deck.profiles as profile (profile.id)}
+          <button
+            type="button"
+            class="nav"
+            class:on={profile.id === selectedId}
+            aria-current={profile.id === selectedId ? 'page' : undefined}
+            onclick={() => void select(profile.id)}
+          >
+            <span class="name">
+              {(profile.id === selectedId ? draft?.title : profile.title)?.trim() ||
+                t('profile.untitled')}
             </span>
-            <button type="button" class="b" onclick={() => void stop()}>
-              <Icon name="stop" size={18} />{t('action.stop')}
-            </button>
-          {:else}
-            <button type="button" class="b go" onclick={() => void start()}>
-              <Icon name="play" size={18} />{live ? t('action.switch') : t('action.start')}
-            </button>
-          {/if}
-          <div class="menu-wrap">
-            <button
-              type="button"
-              class="b icon"
-              aria-label={t('action.more')}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onclick={(event) => {
-                event.stopPropagation();
-                menuOpen = !menuOpen;
-              }}
-            >
-              <Icon name="more" />
-            </button>
-            {#if menuOpen}
-              <div class="menu" role="menu">
-                <button type="button" role="menuitem" onclick={startRename}>
-                  <Icon name="edit" size={18} />{t('action.rename')}
-                </button>
-                <button type="button" role="menuitem" onclick={() => void duplicate()}>
-                  <Icon name="copy" size={18} />{t('action.duplicate')}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={deck.profiles[0]?.id === selectedId}
-                  onclick={() => void move(-1)}
-                >
-                  <Icon name="up" size={18} />{t('action.moveUp')}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={deck.profiles.at(-1)?.id === selectedId}
-                  onclick={() => void move(1)}
-                >
-                  <span class="down"><Icon name="up" size={18} /></span>{t('action.moveDown')}
-                </button>
-                <div class="hr"></div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="danger"
-                  disabled={deck.profiles.length < 2}
-                  onclick={() => {
-                    menuOpen = false;
-                    confirmDelete = true;
-                  }}
-                >
-                  <Icon name="delete" size={18} />{t('action.delete')}
-                </button>
-              </div>
+            {#if live?.id === profile.id}
+              <span class="dot" data-tone={tone} aria-label={t('live.onAir')}></span>
             {/if}
-          </div>
-        </div>
-        {#if errors['title']}
-          <span class="err">{t('field.title')}: {errors['title']}</span>
-        {/if}
-        {#if isLive && notice}
-          <p class="notice"><Icon name="warning" size={16} />{notice}</p>
-        {/if}
-        {#if failure}
-          <p class="notice bad"><Icon name="warning" size={16} />{failure}</p>
-        {/if}
-        <div class="tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            class="tab"
-            aria-selected={tab === 'fields'}
-            onclick={() => {
-              tab = 'fields';
-            }}
-          >
-            {t('tab.fields')}
           </button>
-          <button
-            type="button"
-            role="tab"
-            class="tab"
-            aria-selected={tab === 'card'}
-            onclick={() => {
-              tab = 'card';
-            }}
-          >
-            {t('tab.card')}
-          </button>
-        </div>
-      </div>
-
-      <div class="scroll">
-        {#if tab === 'fields'}
-          <div class="fields">
-            <div class="form">
-              <FieldsTab
-                bind:profile={draft}
-                {errors}
-                onimage={(small) => {
-                  picker = small ? 'small' : 'large';
-                }}
-              />
-            </div>
-            <div class="side">
-              <span class="lab">{isLive ? t('preview.nowInDiscord') : t('preview.title')}</span>
-              <Preview
-                profile={draft}
-                {user}
-                on={isLive && live ? live.on : null}
-                launched={deck.launched}
-              />
-              {#if !isLive}
-                <span class="help">{t('preview.offAirHint')}</span>
-              {/if}
-            </div>
-          </div>
-        {:else}
-          <CardTab
-            bind:profile={draft}
-            {errors}
-            {user}
-            on={isLive && live ? live.on : null}
-            launched={deck.launched}
-            onimage={(small) => {
-              picker = small ? 'small' : 'large';
-            }}
-          />
-        {/if}
-      </div>
-
-      {#if isLive && pendingLeft !== null}
-        <div class="bar" role="status">
-          <span class="grow">
-            {t('pending.text')}
-            <span class="num">{t('pending.seconds', { seconds: pendingLeft })}</span>
-          </span>
-          <button type="button" class="b text" onclick={() => void cancelEdits()}>
-            {t('action.cancel')}
-          </button>
-          <button type="button" class="b go" onclick={() => void sendRightAway()}>
-            <Icon name="send" size={18} />{t('action.sendNow')}
-          </button>
-        </div>
-      {/if}
-    {:else}
-      <div class="empty">
-        <p>{t('profile.none')}</p>
-        <button type="button" class="b go" onclick={() => void addProfile()}>
+        {/each}
+        <button type="button" class="nav add" onclick={() => void addProfile()}>
           <Icon name="add" size={18} />{t('nav.newProfile')}
         </button>
       </div>
-    {/if}
-  </main>
+      <div class="account">
+        <div class="avatar">
+          <span>{(user ?? 'D').slice(0, 1).toUpperCase()}</span>
+          <i data-tone={tone}></i>
+        </div>
+        <div class="who">
+          <span class="user">{user ?? 'Discord'}</span>
+          <span class="state">{statusLine}</span>
+        </div>
+      </div>
+    </nav>
+
+    <main>
+      {#if draft !== null}
+        <div class="head">
+          <div class="title-row">
+            {#if renaming}
+              <input
+                id="title-input"
+                class="in title-input"
+                class:bad={errors['title'] !== undefined}
+                aria-label={t('field.title')}
+                maxlength="60"
+                bind:value={draft.title}
+                onkeydown={(event) => {
+                  if (event.key === 'Enter' || event.key === 'Escape') {
+                    renaming = false;
+                  }
+                }}
+                onblur={() => {
+                  renaming = false;
+                }}
+              />
+            {:else}
+              <h1>
+                <button
+                  type="button"
+                  class="title"
+                  title={t('action.rename')}
+                  onclick={startRename}
+                >
+                  {draft.title.trim() || t('profile.untitled')}
+                </button>
+              </h1>
+            {/if}
+            {#if isLive && live}
+              <span class="onair">
+                <span class="dot" data-tone={tone}></span>{t('live.onAir')}
+                <span class="num">{clock(time.now - live.on)}</span>
+              </span>
+              <button type="button" class="b" onclick={() => void stop()}>
+                <Icon name="stop" size={18} />{t('action.stop')}
+              </button>
+            {:else}
+              <button type="button" class="b go" onclick={() => void start()}>
+                <Icon name="play" size={18} />{live ? t('action.switch') : t('action.start')}
+              </button>
+            {/if}
+            <div class="menu-wrap">
+              <button
+                type="button"
+                class="b icon"
+                aria-label={t('action.more')}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onclick={(event) => {
+                  event.stopPropagation();
+                  menuOpen = !menuOpen;
+                }}
+              >
+                <Icon name="more" />
+              </button>
+              {#if menuOpen}
+                <div class="menu" role="menu">
+                  <button type="button" role="menuitem" onclick={startRename}>
+                    <Icon name="edit" size={18} />{t('action.rename')}
+                  </button>
+                  <button type="button" role="menuitem" onclick={() => void duplicate()}>
+                    <Icon name="copy" size={18} />{t('action.duplicate')}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={deck.profiles[0]?.id === selectedId}
+                    onclick={() => void move(-1)}
+                  >
+                    <Icon name="up" size={18} />{t('action.moveUp')}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={deck.profiles.at(-1)?.id === selectedId}
+                    onclick={() => void move(1)}
+                  >
+                    <span class="down"><Icon name="up" size={18} /></span>{t('action.moveDown')}
+                  </button>
+                  <div class="hr"></div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="danger"
+                    disabled={deck.profiles.length < 2}
+                    onclick={() => {
+                      menuOpen = false;
+                      confirmDelete = true;
+                    }}
+                  >
+                    <Icon name="delete" size={18} />{t('action.delete')}
+                  </button>
+                </div>
+              {/if}
+            </div>
+          </div>
+          {#if errors['title']}
+            <span class="err">{t('field.title')}: {errors['title']}</span>
+          {/if}
+          {#if isLive && notice}
+            <p class="notice"><Icon name="warning" size={16} />{notice}</p>
+          {/if}
+          {#if failure}
+            <p class="notice bad"><Icon name="warning" size={16} />{failure}</p>
+          {/if}
+          <div class="tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              aria-selected={tab === 'fields'}
+              onclick={() => {
+                tab = 'fields';
+              }}
+            >
+              {t('tab.fields')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              aria-selected={tab === 'card'}
+              onclick={() => {
+                tab = 'card';
+              }}
+            >
+              {t('tab.card')}
+            </button>
+          </div>
+        </div>
+
+        <div class="scroll">
+          {#if tab === 'fields'}
+            <div class="fields">
+              <div class="form">
+                <FieldsTab
+                  bind:profile={draft}
+                  {errors}
+                  onimage={(small) => {
+                    picker = small ? 'small' : 'large';
+                  }}
+                />
+              </div>
+              <div class="side">
+                <span class="lab">{isLive ? t('preview.nowInDiscord') : t('preview.title')}</span>
+                <Preview
+                  profile={draft}
+                  {user}
+                  on={isLive && live ? live.on : null}
+                  launched={deck.launched}
+                />
+                {#if !isLive}
+                  <span class="help">{t('preview.offAirHint')}</span>
+                {/if}
+              </div>
+            </div>
+          {:else}
+            <CardTab
+              bind:profile={draft}
+              {errors}
+              {user}
+              on={isLive && live ? live.on : null}
+              launched={deck.launched}
+              onimage={(small) => {
+                picker = small ? 'small' : 'large';
+              }}
+            />
+          {/if}
+        </div>
+
+        {#if isLive && pendingLeft !== null}
+          <div class="bar" role="status">
+            <span class="grow">
+              {t('pending.text')}
+              <span class="num">{t('pending.seconds', { seconds: pendingLeft })}</span>
+            </span>
+            <button type="button" class="b text" onclick={() => void cancelEdits()}>
+              {t('action.cancel')}
+            </button>
+            <button type="button" class="b go" onclick={() => void sendRightAway()}>
+              <Icon name="send" size={18} />{t('action.sendNow')}
+            </button>
+          </div>
+        {/if}
+      {:else}
+        <div class="empty">
+          <p>{t('profile.none')}</p>
+          <button type="button" class="b go" onclick={() => void addProfile()}>
+            <Icon name="add" size={18} />{t('nav.newProfile')}
+          </button>
+        </div>
+      {/if}
+    </main>
+  </div>
 </div>
 
 {#if picker !== null && draft !== null}
@@ -572,7 +581,14 @@
 <style>
   .window {
     display: flex;
+    flex-direction: column;
     height: 100%;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
   }
 
   nav {
@@ -581,7 +597,7 @@
     width: 236px;
     flex: none;
     padding: 4px 12px 12px;
-    background: var(--side);
+    background: var(--chrome);
   }
 
   .grp {
@@ -735,6 +751,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
+    background: var(--base);
   }
 
   .head {
@@ -968,9 +985,10 @@
     color: var(--tx2);
   }
 
+  /* The title bar stays usable over a dialog, as with the system frame. */
   .scrim {
     position: fixed;
-    inset: 0;
+    inset: var(--titlebar) 0 0;
     z-index: 20;
     display: flex;
     align-items: center;

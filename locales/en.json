@@ -226,5 +226,9 @@
   "lib.clock": "Back soon",
   "lib.sun": "Sunny",
   "lib.snow": "Winter",
-  "error.buttonPair": "A button needs both a label and a link"
+  "error.buttonPair": "A button needs both a label and a link",
+  "window.minimize": "Minimize",
+  "window.maximize": "Maximize",
+  "window.restore": "Restore down",
+  "window.close": "Close to tray"
 }
