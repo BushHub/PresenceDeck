@@ -32,15 +32,21 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
     } else {
         None
     };
+    // One lock: a second `core.deck()` in the same expression would wait
+    // for the first one forever.
+    let (deck, theme) = {
+        let deck = core.deck();
+        (deck.state(), deck.theme())
+    };
     AppState {
         version: app.package_info().version.to_string(),
         locale: core.locale,
         discord: core.discord.status(),
         shared_client_id: SHARED_CLIENT_ID,
-        deck: core.deck().state(),
+        deck,
         select,
         frame: window::Frame::current(),
-        theme: core.deck().theme(),
+        theme,
     }
 }
 

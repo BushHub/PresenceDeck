@@ -104,7 +104,8 @@ fn with_frame<'a, R: tauri::Runtime, M: Manager<R>>(
 /// Whether the app shows the light theme: the setting, or the app theme of
 /// the system when the setting follows it.
 fn light_theme(app: &AppHandle) -> bool {
-    match app.state::<Core>().deck().theme() {
+    let theme = app.state::<Core>().deck().theme();
+    match theme {
         Theme::Light => true,
         Theme::Dark => false,
         Theme::System => system_is_light(),
