@@ -24,7 +24,7 @@ serde_json = "1"
 sys-locale = "0.3"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Pipes", "Win32_System_Registry", "Win32_UI_Controls"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Pipes", "Win32_System_Registry"] }
 
 [profile.release]
 codegen-units = 1
