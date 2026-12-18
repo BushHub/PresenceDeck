@@ -374,10 +374,8 @@
     color: var(--led);
   }
 
-  @media (prefers-color-scheme: light) {
-    .time.game {
-      color: #15805a;
-    }
+  :global(:root[data-theme='light']) .time.game {
+    color: #15805a;
   }
 
   .progress {

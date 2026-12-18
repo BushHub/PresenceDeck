@@ -9,10 +9,12 @@
     onDeckState,
     onDiscordStatus,
     onSelectProfile,
+    onTheme,
     revertLive,
     saveProfile,
     sendNow,
     setQuickDetails,
+    setTheme,
     stopLive,
     type AppState,
     type DeckState,
@@ -28,6 +30,7 @@
   import Preview from './lib/Preview.svelte';
   import TitleBar from './lib/TitleBar.svelte';
   import { clockNow as time } from './lib/ticker.svelte';
+  import { THEMES as themes, type Theme } from './lib/theme';
   import { clock } from './lib/time';
 
   let { app }: { app: AppState } = $props();
@@ -50,6 +53,8 @@
   let renaming = $state(false);
   let confirmDelete = $state(false);
   let failure: string | null = $state(null);
+  // svelte-ignore state_referenced_locally
+  let theme: Theme = $state(app.theme);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   const live = $derived(deck.live);
@@ -140,6 +145,11 @@
   function fail(error: unknown): void {
     console.error(error);
     failure = String(error);
+  }
+
+  function chooseTheme(next: Theme): Promise<void> {
+    menuOpen = false;
+    return run(() => setTheme(next));
   }
 
   async function run(action: () => Promise<void>): Promise<void> {
@@ -242,6 +252,9 @@
         }
       }),
       onSelectProfile((id) => void select(id)),
+      onTheme((next) => {
+        theme = next;
+      }),
     ];
     // Unsaved edits are saved before the window goes away.
     const beforeUnload = (): void => void flush();
@@ -458,6 +471,20 @@
                   >
                     <Icon name="delete" size={18} />{t('action.delete')}
                   </button>
+                  <div class="hr"></div>
+                  <span class="group">{t('theme.title')}</span>
+                  {#each themes as option (option)}
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={theme === option}
+                      onclick={() => void chooseTheme(option)}
+                    >
+                      <span class="check">
+                        {#if theme === option}<Icon name="checkmark" size={18} />{/if}
+                      </span>{t(`theme.${option}`)}
+                    </button>
+                  {/each}
                 </div>
               {/if}
             </div>
@@ -915,6 +942,19 @@
 
   .menu .hr {
     margin: 4px 0;
+  }
+
+  .menu .group {
+    padding: 6px 10px 2px;
+    color: var(--tx3);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .check {
+    display: inline-flex;
+    width: 18px;
+    color: var(--led);
   }
 
   .down {
