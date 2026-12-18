@@ -31,6 +31,7 @@ jobs:
             [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
           }
           "@
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -Value 0 -Type DWord
           (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber
           Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue | Select-Object EnableTransparency, AppsUseLightTheme | Format-List
           [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -42,7 +43,7 @@ jobs:
           [System.Windows.Forms.Application]::DoEvents()
           New-Item -ItemType Directory shots | Out-Null
           $exe = 'src-tauri/target/release/presencedeck.exe'
-          foreach ($v in 'mx', 'm', 'mxb', 't', 'mxw', 'mxbw', 'mb', 'n') {
+          foreach ($v in 'mw', 'mxw', 'tw', 'mx') {
             $env:PD_PROBE = $v
             $p = Start-Process -FilePath $exe -PassThru
             for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 200; [System.Windows.Forms.Application]::DoEvents() }
