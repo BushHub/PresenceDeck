@@ -87,6 +87,15 @@ export interface AppState {
   deck: DeckState;
   /** The profile the window should open with, if the tray asked for one. */
   select: string | null;
+  frame: Frame;
+}
+
+/** How the window frame looks. */
+export interface Frame {
+  /** The page draws minimize, maximize and close (not on macOS). */
+  controls: boolean;
+  /** Windows 11 Mica shows through the title bar and the sidebar. */
+  mica: boolean;
 }
 
 /** Why the core refused a field. */

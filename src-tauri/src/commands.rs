@@ -20,6 +20,7 @@ pub struct AppState {
     deck: DeckState,
     /// The profile the window should open with, if the tray asked for one.
     select: Option<String>,
+    frame: window::Frame,
 }
 
 #[tauri::command]
@@ -37,6 +38,7 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
         shared_client_id: SHARED_CLIENT_ID,
         deck: core.deck().state(),
         select,
+        frame: window::Frame::current(),
     }
 }
 

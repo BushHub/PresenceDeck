@@ -8,6 +8,9 @@ import './styles.css';
 async function start(): Promise<void> {
   const app = await getAppState();
   setLocale(app.locale);
+  if (app.frame.mica) {
+    document.documentElement.dataset['mica'] = '';
+  }
   const target = document.getElementById('app');
   if (target) {
     mount(App, { target, props: { app } });
