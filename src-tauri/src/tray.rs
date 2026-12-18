@@ -215,6 +215,13 @@ pub(crate) mod windows_theme {
         read("AppsUseLightTheme").is_none_or(|light| light == 1)
     }
 
+    /// Reads whether the "Transparency effects" switch of the Windows color
+    /// settings is on. Without it Windows draws no Mica. Any read error
+    /// means on, the Windows default.
+    pub fn transparency_is_on() -> bool {
+        read("EnableTransparency").is_none_or(|on| on == 1)
+    }
+
     fn read(name: &str) -> Option<u32> {
         let key = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
         let value = wide(name);

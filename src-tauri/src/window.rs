@@ -165,9 +165,12 @@ fn has_mica(build: &str) -> bool {
         .is_ok_and(|build| build >= MICA_BUILD)
 }
 
+/// Mica needs Windows 11 and the "Transparency effects" switch on: with
+/// the switch off the page parts over Mica would stay blank.
 #[cfg(windows)]
 fn mica_available() -> bool {
-    windows_build::read().is_some_and(|build| has_mica(&build))
+    crate::tray::windows_theme::transparency_is_on()
+        && windows_build::read().is_some_and(|build| has_mica(&build))
 }
 
 #[cfg(not(windows))]
