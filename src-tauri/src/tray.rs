@@ -198,17 +198,28 @@ fn tray_icon_size(scale: f64) -> u32 {
 }
 
 #[cfg(windows)]
-mod windows_theme {
+pub(crate) mod windows_theme {
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 
     /// Reads whether the taskbar uses the light theme. Any read error means
     /// dark, the Windows default for the taskbar.
     pub fn taskbar_is_light() -> bool {
+        read("SystemUsesLightTheme").is_some_and(|light| light == 1)
+    }
+
+    /// Reads whether apps use the light theme, the "app mode" of the
+    /// Windows color settings. Any read error means light, the Windows
+    /// default for apps.
+    pub fn apps_are_light() -> bool {
+        read("AppsUseLightTheme").is_none_or(|light| light == 1)
+    }
+
+    fn read(name: &str) -> Option<u32> {
         let key = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
-        let value = wide("SystemUsesLightTheme");
+        let value = wide(name);
         let mut data: u32 = 0;
-        let mut size = u32::try_from(size_of::<u32>()).unwrap_or(4);
+        let mut size = u32::try_from(size_of::<u32>()).ok()?;
         // SAFETY: both names are NUL-terminated UTF-16 strings that outlive
         // the call, and data and size point to a u32 buffer of the given size.
         let status = unsafe {
@@ -222,7 +233,7 @@ mod windows_theme {
                 &raw mut size,
             )
         };
-        status == ERROR_SUCCESS && data == 1
+        (status == ERROR_SUCCESS).then_some(data)
     }
 
     fn wide(text: &str) -> Vec<u16> {

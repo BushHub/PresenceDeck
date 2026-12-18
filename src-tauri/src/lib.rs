@@ -84,6 +84,11 @@ pub fn run() -> tauri::Result<()> {
             event: WindowEvent::Destroyed,
             ..
         } if label == window::MAIN => window::on_closed(app),
+        RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::ThemeChanged(_),
+            ..
+        } if label == window::MAIN => window::on_theme_changed(app),
         _ => {}
     });
     Ok(())
