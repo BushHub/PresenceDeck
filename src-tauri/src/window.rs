@@ -49,13 +49,40 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
         .min_inner_size(960.0, 640.0)
         .center()
         .visible(false);
-    let frame = Frame::current();
-    let window = with_frame(builder, frame).build()?;
-    #[cfg(windows)]
-    if frame.mica {
-        extend_frame(&window)?;
+    let probe = std::env::var("PD_PROBE").unwrap_or_else(|_| "mx".into());
+    let mut builder = builder.decorations(false);
+    if probe.contains('m') || probe.contains('t') {
+        builder = builder.transparent(true);
     }
-    #[cfg(not(windows))]
+    if probe.contains('m') {
+        builder = builder.effects(mica());
+    }
+    let window = builder.build()?;
+    #[cfg(windows)]
+    {
+        if probe.contains('x') {
+            extend_frame(&window)?;
+        }
+        if probe.contains('b') {
+            use windows_sys::Win32::Graphics::Dwm::{
+                DWM_BB_ENABLE, DWM_BLURBEHIND, DwmEnableBlurBehindWindow,
+            };
+            let hwnd = window.hwnd()?.0 as isize;
+            window.run_on_main_thread(move || {
+                let bb = DWM_BLURBEHIND {
+                    dwFlags: DWM_BB_ENABLE,
+                    fEnable: 0,
+                    hRgnBlur: std::ptr::null_mut(),
+                    fTransitionOnMaximized: 0,
+                };
+                let r = unsafe { DwmEnableBlurBehindWindow(hwnd as _, &bb) };
+                eprintln!("probe blur off {r:#x}");
+            })?;
+        }
+        if probe.contains('w') {
+            window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)))?;
+        }
+    }
     let _ = window;
     Ok(())
 }
@@ -169,6 +196,9 @@ fn has_mica(build: &str) -> bool {
 /// the switch off the page parts over Mica would stay blank.
 #[cfg(windows)]
 fn mica_available() -> bool {
+    if std::env::var("PD_PROBE").is_ok() {
+        return true;
+    }
     crate::tray::windows_theme::transparency_is_on()
         && windows_build::read().is_some_and(|build| has_mica(&build))
 }
