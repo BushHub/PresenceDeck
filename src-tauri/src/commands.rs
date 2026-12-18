@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::discord::{FieldError, SHARED_CLIENT_ID, Status};
 use crate::i18n::Locale;
-use crate::profiles::{Created, DeckState, Profile, Saved};
+use crate::profiles::{Created, DeckState, Profile, Saved, Theme};
 use crate::state::{Core, now_ms};
 use crate::{panel, window};
 
@@ -21,6 +21,7 @@ pub struct AppState {
     /// The profile the window should open with, if the tray asked for one.
     select: Option<String>,
     frame: window::Frame,
+    theme: Theme,
 }
 
 #[tauri::command]
@@ -39,6 +40,7 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
         deck: core.deck().state(),
         select,
         frame: window::Frame::current(),
+        theme: core.deck().theme(),
     }
 }
 
@@ -194,6 +196,16 @@ pub fn revert_live(app: AppHandle, core: State<'_, Core>) -> Result<DeckState, S
 fn changed(app: &AppHandle, state: DeckState) -> DeckState {
     crate::deck_changed(app, &state);
     state
+}
+
+/// Saves the interface theme and shows it in every window at once.
+#[tauri::command]
+pub fn set_theme(app: AppHandle, core: State<'_, Core>, theme: Theme) -> Result<(), String> {
+    core.deck()
+        .set_theme(theme)
+        .map_err(|err| err.to_string())?;
+    crate::apply_theme(&app, theme);
+    Ok(())
 }
 
 /// Destroys the main window. The app keeps running in the tray.
