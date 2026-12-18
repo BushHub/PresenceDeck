@@ -51,38 +51,13 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
         .visible(false);
     let frame = Frame::current();
     let window = with_frame(builder, frame).build()?;
-    #[cfg(windows)]
+    // WebView2 keeps a white background under the page although the window
+    // is built transparent, and it hides Mica. Set once the window exists,
+    // the transparent background holds.
     if frame.mica {
-        extend_frame(&window)?;
+        window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)))?;
     }
-    #[cfg(not(windows))]
-    let _ = window;
     Ok(())
-}
-
-/// Windows draws Mica only where the window frame reaches. The window has
-/// no frame of its own, so the frame is stretched over the whole page, and
-/// Mica shows wherever the page is transparent.
-#[cfg(windows)]
-fn extend_frame(window: &tauri::WebviewWindow) -> tauri::Result<()> {
-    use windows_sys::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea;
-    use windows_sys::Win32::UI::Controls::MARGINS;
-
-    let hwnd = window.hwnd()?.0 as isize;
-    window.run_on_main_thread(move || {
-        let margins = MARGINS {
-            cxLeftWidth: -1,
-            cxRightWidth: -1,
-            cyTopHeight: -1,
-            cyBottomHeight: -1,
-        };
-        // SAFETY: the handle is of a window that the main thread owns, and
-        // the margins outlive the call.
-        let result = unsafe { DwmExtendFrameIntoClientArea(hwnd as _, &margins) };
-        if result < 0 {
-            eprintln!("PresenceDeck: no Mica frame, error {result:#x}");
-        }
-    })
 }
 
 /// The system buttons stay on macOS, over a page that reaches the top edge.
