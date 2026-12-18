@@ -91,18 +91,43 @@ fn with_frame<'a, R: tauri::Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
     frame: Frame,
 ) -> WebviewWindowBuilder<'a, R, M> {
-    use tauri::utils::config::WindowEffectsConfig;
-    use tauri::window::Effect;
-
     let builder = builder.decorations(false);
     if !frame.mica {
         return builder;
     }
-    builder.transparent(true).effects(WindowEffectsConfig {
-        // Mica follows the window theme, which follows the system.
-        effects: vec![Effect::Mica],
-        ..WindowEffectsConfig::default()
-    })
+    builder.transparent(true).effects(mica())
+}
+
+/// Mica in the app theme of the system. Mica left to follow the window
+/// theme stays light on frameless windows, under a dark page.
+#[cfg(not(target_os = "macos"))]
+fn mica() -> tauri::utils::config::WindowEffectsConfig {
+    use tauri::window::Effect;
+
+    #[cfg(windows)]
+    let light = crate::tray::windows_theme::apps_are_light();
+    #[cfg(not(windows))]
+    let light = false;
+    tauri::utils::config::WindowEffectsConfig {
+        effects: vec![if light {
+            Effect::MicaLight
+        } else {
+            Effect::MicaDark
+        }],
+        ..Default::default()
+    }
+}
+
+/// Called when the system theme changes: Mica follows it.
+#[cfg_attr(target_os = "macos", allow(unused_variables))]
+pub fn on_theme_changed(app: &AppHandle) {
+    #[cfg(not(target_os = "macos"))]
+    if let Some(window) = app
+        .get_webview_window(MAIN)
+        .filter(|_| Frame::current().mica)
+    {
+        crate::report(window.set_effects(mica()));
+    }
 }
 
 /// Called once the main window is gone. On macOS the Dock icon is hidden
