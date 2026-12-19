@@ -3,8 +3,9 @@
 #
 #   scripts/measure-idle.sh <path to the app binary>
 #
-# Three cases: window open, window closed to the tray after being open, and
-# a start in the tray only (--minimized). Memory is the sum over the app and
+# Five cases: window open, window closed to the tray after being open, a
+# start in the tray only (--minimized), the tray panel opened by a second
+# launch with --panel, and the panel closed again the same way. Memory is the sum over the app and
 # its webview processes: private memory on Linux (like the Memory column of
 # the Windows Task Manager), resident memory on macOS. CPU is the average over the sample period, in percent of one core.
 # The result is printed and, in GitHub Actions, added to the job summary.
@@ -123,8 +124,22 @@ else
 fi
 stop_app
 
+# A second launch hands --panel to the running app and exits. If it keeps
+# running instead, it is stopped so it does not count.
+toggle_panel() {
+  "$BIN" --panel >/dev/null 2>&1 &
+  local second=$!
+  sleep 5
+  kill "$second" 2>/dev/null || true
+  sleep "$WARMUP"
+}
+
 start_app --minimized
 measure "Started in tray"
+toggle_panel
+measure "Tray panel open"
+toggle_panel
+measure "Tray panel closed"
 stop_app
 
 REPORT=$(

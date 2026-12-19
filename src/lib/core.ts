@@ -66,8 +66,13 @@ export interface Profile {
 
 export interface DeckState {
   profiles: Profile[];
-  /** The profile on air and when it went on air. */
-  live: { id: string; on: number } | null;
+  /**
+   * The profile on air and when it went on air. `details` are the ones typed
+   * in the tray panel, shown in Discord instead of the profile's.
+   */
+  live: { id: string; on: number; details: string | null } | null;
+  /** The profile the on/off switch puts on air. */
+  resume: string | null;
   /** When PresenceDeck started. */
   launched: number;
 }
@@ -80,6 +85,8 @@ export interface AppState {
   /** Client ID of the shared PresenceDeck app. */
   sharedClientId: string;
   deck: DeckState;
+  /** The profile the window should open with, if the tray asked for one. */
+  select: string | null;
   frame: Frame;
 }
 
@@ -111,6 +118,20 @@ export interface FieldError {
 }
 
 const DISCORD_STATUS_EVENT = 'discord-status';
+const DECK_EVENT = 'deck-state';
+const SELECT_EVENT = 'select-profile';
+
+/** Returns the result, or the field errors the core refused it with. */
+async function orErrors<T>(call: Promise<T>): Promise<T | FieldError[]> {
+  try {
+    return await call;
+  } catch (error: unknown) {
+    if (Array.isArray(error)) {
+      return error as FieldError[];
+    }
+    throw error;
+  }
+}
 
 export function getAppState(): Promise<AppState> {
   return invoke<AppState>('app_state');
@@ -143,15 +164,21 @@ export function saveProfile(profile: Profile): Promise<{ state: DeckState; error
 }
 
 /** Puts a profile on air. Returns the fields that keep it back, if any. */
-export async function goLive(id: string): Promise<DeckState | FieldError[]> {
-  try {
-    return await invoke<DeckState>('go_live', { id });
-  } catch (error: unknown) {
-    if (Array.isArray(error)) {
-      return error as FieldError[];
-    }
-    throw error;
-  }
+export function goLive(id: string): Promise<DeckState | FieldError[]> {
+  return orErrors(invoke<DeckState>('go_live', { id }));
+}
+
+/** Turns the activity off, or puts the last profile back on air. */
+export function toggleLive(): Promise<DeckState | FieldError[]> {
+  return orErrors(invoke<DeckState>('toggle_live'));
+}
+
+/**
+ * Shows other details in Discord without changing the profile on air.
+ * `null` brings back the profile's own details.
+ */
+export function setQuickDetails(text: string | null): Promise<DeckState | FieldError[]> {
+  return orErrors(invoke<DeckState>('set_quick_details', { text }));
 }
 
 export function stopLive(): Promise<DeckState> {
@@ -166,6 +193,38 @@ export function sendNow(): Promise<void> {
 /** Drops waiting edits and brings back what Discord shows. */
 export function revertLive(): Promise<DeckState> {
   return invoke('revert_live');
+}
+
+/** Places the tray panel next to the tray icon and shows it. */
+export function panelReady(height: number): Promise<void> {
+  return invoke('panel_ready', { height });
+}
+
+export function closePanel(): Promise<void> {
+  return invoke('close_panel');
+}
+
+/** Opens the main window, with a profile selected if one is given. */
+export function openWindow(profile: string | null = null): Promise<void> {
+  return invoke('open_window', { profile });
+}
+
+export function quit(): Promise<void> {
+  return invoke('quit');
+}
+
+/** Changes of the profiles made in another window or in the tray menu. */
+export function onDeckState(handler: (state: DeckState) => void): Promise<UnlistenFn> {
+  return listen<DeckState>(DECK_EVENT, (event) => {
+    handler(event.payload);
+  });
+}
+
+/** The tray asks the window to show a profile. */
+export function onSelectProfile(handler: (id: string) => void): Promise<UnlistenFn> {
+  return listen<string>(SELECT_EVENT, (event) => {
+    handler(event.payload);
+  });
 }
 
 export function onDiscordStatus(handler: (status: DiscordStatus) => void): Promise<UnlistenFn> {

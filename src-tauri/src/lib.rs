@@ -6,6 +6,7 @@
 mod commands;
 mod discord;
 mod i18n;
+mod panel;
 mod profiles;
 mod state;
 mod tray;
@@ -14,28 +15,43 @@ mod window;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 
 use crate::discord::Image;
-use crate::profiles::{Deck, Profile};
+use crate::profiles::{Deck, DeckState, Profile};
 
 /// Starts the app with the window closed, in the tray only.
 const MINIMIZED_FLAG: &str = "--minimized";
+
+/// Opens the tray panel at the tray corner of the screen, or closes it.
+/// Works for a running app too, so a shortcut can open the panel. The idle
+/// measurements use it to open the panel without a mouse.
+const PANEL_FLAG: &str = "--panel";
 
 /// Folder of the settings and profiles inside the system config folder:
 /// `%APPDATA%` on Windows, `~/Library/Application Support` on macOS and
 /// `~/.config` on Linux.
 const DATA_DIR: &str = "PresenceDeck";
 
-/// Event the window listens to for Discord status changes.
+/// Event the windows listen to for Discord status changes.
 const DISCORD_STATUS_EVENT: &str = "discord-status";
+
+/// Event the windows listen to for changes of the profiles and of the
+/// profile on air, made in any window or in the tray menu.
+const DECK_EVENT: &str = "deck-state";
 
 /// Runs the app until the user quits.
 pub fn run() -> tauri::Result<()> {
-    let start_minimized = std::env::args().skip(1).any(|arg| arg == MINIMIZED_FLAG);
+    let has_flag = |flag: &str| std::env::args().skip(1).any(|arg| arg == flag);
+    let start_minimized = has_flag(MINIMIZED_FLAG);
+    let start_panel = has_flag(PANEL_FLAG);
 
     let app = tauri::Builder::default()
         // A second launch opens the window of the running instance instead of
         // starting another tray icon and another Discord connection.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            report(window::show(app));
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().skip(1).any(|arg| arg == PANEL_FLAG) {
+                report(panel::toggle(app, None));
+            } else {
+                report(window::show(app));
+            }
         }))
         .invoke_handler(tauri::generate_handler![
             commands::app_state,
@@ -48,7 +64,13 @@ pub fn run() -> tauri::Result<()> {
             commands::stop_live,
             commands::send_now,
             commands::revert_live,
-            commands::hide_to_tray
+            commands::toggle_live,
+            commands::set_quick_details,
+            commands::hide_to_tray,
+            commands::panel_ready,
+            commands::close_panel,
+            commands::open_window,
+            commands::quit
         ])
         .setup(move |app| {
             let launched = state::now_ms();
@@ -59,6 +81,7 @@ pub fn run() -> tauri::Result<()> {
             let discord =
                 discord::Discord::start(move |status| on_discord_status(&handle, status))?;
             app.manage(state::Core::new(locale, discord, deck));
+            app.manage(panel::PanelState::default());
             // Without a tray icon the window is the only way in, so it opens
             // even with --minimized. A later launch also brings it back.
             let tray_ready = tray::create(app.handle())
@@ -68,6 +91,9 @@ pub fn run() -> tauri::Result<()> {
                 window::on_closed(app.handle());
             } else {
                 window::show(app.handle())?;
+            }
+            if start_panel {
+                panel::toggle(app.handle(), None)?;
             }
             Ok(())
         })
@@ -84,6 +110,12 @@ pub fn run() -> tauri::Result<()> {
             event: WindowEvent::Destroyed,
             ..
         } if label == window::MAIN => window::on_closed(app),
+        // A click anywhere outside the tray panel closes it.
+        RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::Focused(false),
+            ..
+        } if label == panel::PANEL => panel::on_blur(app),
         RunEvent::WindowEvent {
             label,
             event: WindowEvent::ThemeChanged(_),
@@ -112,6 +144,14 @@ fn first_profile(locale: i18n::Locale) -> Profile {
 fn on_discord_status(app: &AppHandle, status: &discord::Status) {
     tray::show_status(app, status);
     if let Err(err) = app.emit(DISCORD_STATUS_EVENT, status) {
+        eprintln!("PresenceDeck: {err}");
+    }
+}
+
+/// Shows a change of the profiles in every window and in the tray menu.
+pub(crate) fn deck_changed(app: &AppHandle, state: &DeckState) {
+    tray::show_deck(app, state);
+    if let Err(err) = app.emit(DECK_EVENT, state) {
         eprintln!("PresenceDeck: {err}");
     }
 }

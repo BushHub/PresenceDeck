@@ -2,8 +2,9 @@
 #
 #   scripts/measure-idle.ps1 -Binary <path to presencedeck.exe>
 #
-# Three cases: window open, window closed to the tray after being open, and
-# a start in the tray only (--minimized). Memory is the private working set
+# Five cases: window open, window closed to the tray after being open, a
+# start in the tray only (--minimized), the tray panel opened by a second
+# launch with --panel, and the panel closed again the same way. Memory is the private working set
 # summed over the app and its WebView2 processes, the same number as the
 # Memory column of the Task Manager. CPU is the average over the sample
 # period, in percent of one core. In GitHub Actions the result is also added
@@ -79,6 +80,13 @@ Stop-App $app
 $app = Start-Process -FilePath $Binary -ArgumentList '--minimized' -PassThru
 Start-Sleep -Seconds $Warmup
 Measure-Case $app 'Started in tray'
+# A second launch hands --panel to the running app and exits.
+Start-Process -FilePath $Binary -ArgumentList '--panel' -Wait
+Start-Sleep -Seconds $Warmup
+Measure-Case $app 'Tray panel open'
+Start-Process -FilePath $Binary -ArgumentList '--panel' -Wait
+Start-Sleep -Seconds $Warmup
+Measure-Case $app 'Tray panel closed'
 Stop-App $app
 
 $report = @(

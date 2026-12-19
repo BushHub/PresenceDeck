@@ -1,22 +1,28 @@
-//! Tray icon. Left click opens the window, right click shows a short menu.
-//! The compact tray panel replaces the left click action in a later stage.
+//! Tray icon. Left click opens the tray panel, right click shows a short
+//! menu with the same switches for when the panel is not wanted. Linux
+//! panels report no clicks, so there the menu is the only way.
 //!
 //! The icon and its tooltip follow the Discord status: off, waiting for
 //! Discord, or activity shown.
 
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
 use crate::discord::Status;
 use crate::i18n::Locale;
+use crate::profiles::DeckState;
 use crate::state::Core;
-use crate::{report, window};
+use crate::{commands, panel, report, window};
 
 const TRAY: &str = "main";
 const MENU_OPEN: &str = "open";
+const MENU_TOGGLE: &str = "toggle";
+const MENU_PROFILES: &str = "profiles";
 const MENU_QUIT: &str = "quit";
+/// Menu items of profiles are `profile:<id>`.
+const MENU_PROFILE: &str = "profile:";
 
 /// The three drawn states of the tray icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,11 +46,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let core = app.state::<Core>();
     let locale = core.locale;
     let status = core.discord.status();
-
-    let open = MenuItem::with_id(app, MENU_OPEN, locale.text("tray.open"), true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, MENU_QUIT, locale.text("tray.quit"), true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &separator, &quit])?;
+    let menu = menu(app, locale, &core.deck().state())?;
 
     TrayIconBuilder::with_id(TRAY)
         // Template only on macOS; elsewhere this sets a plain icon.
@@ -56,6 +58,65 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_tray_icon_event(on_tray_event)
         .build(app)?;
     Ok(())
+}
+
+/// The right click menu: open, the on/off switch, profiles, quit.
+fn menu(app: &AppHandle, locale: Locale, deck: &DeckState) -> tauri::Result<Menu<tauri::Wry>> {
+    let live = deck.live.as_ref().map(|live| live.id.as_str());
+    let open = MenuItem::with_id(app, MENU_OPEN, locale.text("tray.open"), true, None::<&str>)?;
+    let toggle = CheckMenuItem::with_id(
+        app,
+        MENU_TOGGLE,
+        locale.text("tray.show"),
+        !deck.profiles.is_empty(),
+        live.is_some(),
+        None::<&str>,
+    )?;
+    let profiles = Submenu::with_id(
+        app,
+        MENU_PROFILES,
+        locale.text("tray.profiles"),
+        !deck.profiles.is_empty(),
+    )?;
+    for profile in &deck.profiles {
+        let title = match profile.title.trim() {
+            "" => locale.text("profile.untitled"),
+            title => title.to_owned(),
+        };
+        profiles.append(&CheckMenuItem::with_id(
+            app,
+            format!("{MENU_PROFILE}{}", profile.id),
+            menu_text(&title),
+            true,
+            live == Some(profile.id.as_str()),
+            None::<&str>,
+        )?)?;
+    }
+    let quit = MenuItem::with_id(app, MENU_QUIT, locale.text("tray.quit"), true, None::<&str>)?;
+    Menu::with_items(
+        app,
+        &[
+            &open,
+            &PredefinedMenuItem::separator(app)?,
+            &toggle,
+            &profiles,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ],
+    )
+}
+
+/// A single `&` in a menu item marks a keyboard shortcut; `&&` shows one.
+fn menu_text(title: &str) -> String {
+    title.replace('&', "&&")
+}
+
+/// Rebuilds the menu after the profiles or the profile on air changed.
+pub fn show_deck(app: &AppHandle, deck: &DeckState) {
+    let (Some(tray), Some(core)) = (app.tray_by_id(TRAY), app.try_state::<Core>()) else {
+        return;
+    };
+    report(menu(app, core.locale, deck).and_then(|menu| tray.set_menu(Some(menu))));
 }
 
 /// Updates the icon and tooltip after a Discord status change.
@@ -80,10 +141,36 @@ fn tooltip(locale: Locale, status: &Status) -> String {
 }
 
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
-    match event.id().as_ref() {
-        MENU_OPEN => report(window::show(app)),
-        MENU_QUIT => app.exit(0),
-        _ => {}
+    let id = event.id().as_ref();
+    let result = match id {
+        MENU_OPEN => window::show(app),
+        MENU_QUIT => {
+            app.exit(0);
+            Ok(())
+        }
+        MENU_TOGGLE => match commands::toggle_live(app.clone(), app.state()) {
+            Ok(_) => Ok(()),
+            // The profile has errors: the window shows them.
+            Err(_) => {
+                let resume = app.state::<Core>().deck().resume_id().map(str::to_owned);
+                window::open_profile(app, resume)
+            }
+        },
+        _ => match id.strip_prefix(MENU_PROFILE) {
+            Some(profile) => {
+                match commands::go_live(app.clone(), app.state(), profile.to_owned()) {
+                    Ok(_) => Ok(()),
+                    Err(_) => window::open_profile(app, Some(profile.to_owned())),
+                }
+            }
+            None => Ok(()),
+        },
+    };
+    report(result);
+    // A check item ticks itself when clicked; the menu always shows the deck.
+    if let Some(core) = app.try_state::<Core>() {
+        let deck = core.deck().state();
+        show_deck(app, &deck);
     }
 }
 
@@ -91,10 +178,11 @@ fn on_tray_event(tray: &TrayIcon, event: TrayIconEvent) {
     if let TrayIconEvent::Click {
         button: MouseButton::Left,
         button_state: MouseButtonState::Up,
+        rect,
         ..
     } = event
     {
-        report(window::show(tray.app_handle()));
+        report(panel::toggle(tray.app_handle(), Some(rect)));
     }
 }
 
@@ -278,6 +366,12 @@ mod tests {
             tooltip(Locale::Ru, &Status::InvalidClientId),
             "PresenceDeck: неверный Client ID"
         );
+    }
+
+    #[test]
+    fn menu_shows_ampersands_as_typed() {
+        assert_eq!(menu_text("Rock & Roll"), "Rock && Roll");
+        assert_eq!(menu_text("Work"), "Work");
     }
 
     #[test]

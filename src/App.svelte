@@ -6,10 +6,13 @@
     duplicateProfile,
     goLive,
     moveProfile,
+    onDeckState,
     onDiscordStatus,
+    onSelectProfile,
     revertLive,
     saveProfile,
     sendNow,
+    setQuickDetails,
     stopLive,
     type AppState,
     type DeckState,
@@ -52,6 +55,16 @@
   const live = $derived(deck.live);
   const isLive = $derived(live !== null && live.id === selectedId);
   const user = $derived(discord.state === 'connected' ? discord.user : null);
+  /** Details typed in the tray panel, shown in Discord instead of the profile's. */
+  const quickDetails = $derived(isLive && live ? live.details : null);
+  /** The draft as Discord shows it. */
+  const shown = $derived.by((): Profile | null => {
+    const profile = draft;
+    if (profile === null || quickDetails === null) {
+      return profile;
+    }
+    return { ...profile, activity: { ...profile.activity, details: quickDetails } };
+  });
 
   /** Buttons always have two slots in the editor. */
   function normalize(profile: Profile): Profile {
@@ -200,6 +213,14 @@
       await sendNow();
     });
 
+  const dropQuickDetails = (): Promise<void> =>
+    run(async () => {
+      const result = await setQuickDetails(null);
+      if (!Array.isArray(result)) {
+        deck = result;
+      }
+    });
+
   const cancelEdits = (): Promise<void> =>
     run(async () => {
       clearTimeout(saveTimer);
@@ -208,18 +229,30 @@
     });
 
   onMount(() => {
-    show(localStorage.getItem(SELECTED_KEY));
-    const unlisten = onDiscordStatus((status) => {
-      discord = status;
-    });
+    show(app.select ?? localStorage.getItem(SELECTED_KEY));
+    const listeners = [
+      onDiscordStatus((status) => {
+        discord = status;
+      }),
+      // The tray panel and the tray menu switch profiles too.
+      onDeckState((state) => {
+        deck = state;
+        if (!state.profiles.some((p) => p.id === selectedId)) {
+          show(null);
+        }
+      }),
+      onSelectProfile((id) => void select(id)),
+    ];
     // Unsaved edits are saved before the window goes away.
     const beforeUnload = (): void => void flush();
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
       window.removeEventListener('beforeunload', beforeUnload);
-      void unlisten.then((stopListening) => {
-        stopListening();
-      });
+      for (const listener of listeners) {
+        void listener.then((stopListening) => {
+          stopListening();
+        });
+      }
     };
   });
 
@@ -479,13 +512,22 @@
               <div class="side">
                 <span class="lab">{isLive ? t('preview.nowInDiscord') : t('preview.title')}</span>
                 <Preview
-                  profile={draft}
+                  profile={shown ?? draft}
                   {user}
                   on={isLive && live ? live.on : null}
                   launched={deck.launched}
                 />
                 {#if !isLive}
                   <span class="help">{t('preview.offAirHint')}</span>
+                {:else if quickDetails !== null}
+                  <span class="help">{t('preview.quickDetails')}</span>
+                  <button
+                    type="button"
+                    class="b text quick"
+                    onclick={() => void dropQuickDetails()}
+                  >
+                    {t('action.profileDetails')}
+                  </button>
                 {/if}
               </div>
             </div>
@@ -944,6 +986,11 @@
     gap: 8px;
     width: 300px;
     flex: none;
+  }
+
+  .side .quick {
+    align-self: flex-start;
+    margin-left: -10px;
   }
 
   .bar {

@@ -6,9 +6,14 @@
 //! over the page. Windows 11 puts Mica under the title bar and the sidebar.
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use crate::state::Core;
 
 pub const MAIN: &str = "main";
+
+/// Event that asks an open window to select a profile.
+const SELECT_EVENT: &str = "select-profile";
 
 /// How the window frame looks, for the page to draw its title bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -28,6 +33,19 @@ impl Frame {
             mica: mica_available(),
         }
     }
+}
+
+/// Shows the main window with `profile` selected, for example to show the
+/// errors that kept it from going on air. `None` keeps the selection.
+pub fn open_profile(app: &AppHandle, profile: Option<String>) -> tauri::Result<()> {
+    if let Some(id) = profile {
+        if app.get_webview_window(MAIN).is_some() {
+            app.emit_to(MAIN, SELECT_EVENT, id)?;
+        } else {
+            app.state::<Core>().select_on_open(Some(id));
+        }
+    }
+    show(app)
 }
 
 /// Shows the main window, creating it if it does not exist.

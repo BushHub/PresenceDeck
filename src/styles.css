@@ -36,6 +36,8 @@
   --go-tx: #ffffff;
   --led: #3ddc97;
   --led-off: #3a3843;
+  --cap: #efeef3;
+  --cap-side: #4a4754;
   --banner: #33333b;
   --bar: #0e0e11;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -73,6 +75,8 @@
     --btn-tx: #1d1d22;
     --led: #2fc585;
     --led-off: #cfccd8;
+    --cap: #fbfafd;
+    --cap-side: #bcb9c5;
     --banner: #d5d5dc;
     --bar: #ffffff;
     --shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(30, 30, 50, 0.14);
