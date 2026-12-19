@@ -1,13 +1,38 @@
-<!-- The app icon: the light keycap with an activity card and a status light. -->
+<!-- The app icon: a dark keycap with the activity legend, lit green from below. -->
 <script lang="ts">
   let { size = 48 }: { size?: number } = $props();
 </script>
 
-<svg width={size} height={size} viewBox="8 8 48 48" aria-hidden="true">
-  <rect x="8" y="14" width="48" height="42" rx="12" fill="#4A4754" />
-  <rect x="8" y="8" width="48" height="40" rx="12" fill="#F4F3F7" />
-  <rect x="16" y="18" width="14" height="14" rx="4" fill="#2A2833" />
-  <rect x="33" y="19" width="15" height="4" rx="2" fill="#2A2833" />
-  <rect x="33" y="26.5" width="10" height="4" rx="2" fill="#2A2833" />
-  <circle cx="29" cy="31" r="5" fill="#3DDC97" stroke="#F4F3F7" stroke-width="2.5" />
+<svg width={size} height={size} viewBox="0 0 256 256" aria-hidden="true">
+  <defs>
+    <radialGradient
+      id="logo-halo"
+      cx="0"
+      cy="0"
+      r="1"
+      gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(128 210) scale(124 42)"
+    >
+      <stop offset="0" stop-color="#3DDC97" stop-opacity=".7" />
+      <stop offset=".5" stop-color="#3DDC97" stop-opacity=".24" />
+      <stop offset="1" stop-color="#3DDC97" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <ellipse cx="128" cy="210" rx="124" ry="42" fill="url(#logo-halo)" />
+  <g transform="translate(128 118) scale(.94) translate(-128 -126)">
+    <rect x="28" y="44" width="200" height="184" rx="52" fill="#3DDC97" />
+    <rect
+      x="28"
+      y="24"
+      width="200"
+      height="172"
+      rx="52"
+      fill="#2A2833"
+      stroke="#3B3946"
+      stroke-width="4"
+    />
+    <rect x="67" y="50" width="100" height="100" rx="26" fill="#F4F3F7" />
+    <circle cx="165" cy="146" r="36" fill="#2A2833" />
+    <circle cx="165" cy="146" r="24" fill="#3DDC97" />
+  </g>
 </svg>
