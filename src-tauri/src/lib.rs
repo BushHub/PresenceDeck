@@ -79,6 +79,8 @@ pub fn run() -> tauri::Result<()> {
             commands::toggle_live,
             commands::set_quick_details,
             commands::set_preferences,
+            commands::finish_setup,
+            commands::restart_setup,
             commands::check_discord,
             commands::open_data_folder,
             commands::open_link,

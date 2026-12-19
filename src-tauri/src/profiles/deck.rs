@@ -117,6 +117,14 @@ impl Deck {
         self.store.set_theme(theme)
     }
 
+    pub fn setup_done(&self) -> bool {
+        self.store.setup_done()
+    }
+
+    pub fn set_setup_done(&mut self, done: bool) -> io::Result<()> {
+        self.store.set_setup_done(done)
+    }
+
     pub fn preferences(&self) -> Preferences {
         self.store.preferences()
     }

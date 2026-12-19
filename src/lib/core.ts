@@ -107,6 +107,8 @@ export interface AppState {
   /** The interface theme setting. */
   theme: Theme;
   settings: Settings;
+  /** The first-run wizard shows instead of the editor. */
+  firstRun: boolean;
 }
 
 /** The interface language setting. */
@@ -284,6 +286,23 @@ export function openDataFolder(): Promise<void> {
 /** Opens an https page in the browser. */
 export function openLink(url: string): Promise<void> {
   return invoke('open_link', { url });
+}
+
+/**
+ * Ends the first run: the app for new profiles (empty for the shared one),
+ * start with the system and, if asked, the first profile on air.
+ */
+export function finishSetup(
+  clientId: string,
+  autostart: boolean,
+  showNow: boolean,
+): Promise<DeckState> {
+  return invoke('finish_setup', { clientId, autostart, showNow });
+}
+
+/** The first-run wizard shows again when the window loads. */
+export function restartSetup(): Promise<void> {
+  return invoke('restart_setup');
 }
 
 /** Deletes every profile and setting and starts over. */

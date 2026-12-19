@@ -75,6 +75,9 @@ struct Settings {
     banner_from_avatar: bool,
     #[serde(deserialize_with = "or_default")]
     default_client_id: String,
+    /// The first-run wizard was finished or skipped.
+    #[serde(deserialize_with = "or_default")]
+    setup_done: bool,
     /// The profile on air when the app last ran.
     #[serde(
         deserialize_with = "or_default",
@@ -103,6 +106,7 @@ impl Default for Settings {
             show_account: true,
             banner_from_avatar: true,
             default_client_id: String::new(),
+            setup_done: false,
             live_profile: None,
             discord_account: None,
             other: serde_json::Map::new(),
@@ -202,6 +206,19 @@ impl Store {
         s.show_account = preferences.show_account;
         s.banner_from_avatar = preferences.banner_from_avatar;
         s.default_client_id = preferences.default_client_id;
+        self.write_settings()
+    }
+
+    /// Whether the first-run wizard is behind.
+    pub fn setup_done(&self) -> bool {
+        self.settings.setup_done
+    }
+
+    pub fn set_setup_done(&mut self, done: bool) -> io::Result<()> {
+        if self.settings.setup_done == done {
+            return Ok(());
+        }
+        self.settings.setup_done = done;
         self.write_settings()
     }
 
@@ -534,6 +551,19 @@ pub mod tests {
         assert!(prefs.show_account);
         assert!(!prefs.restore_live);
         assert_eq!(prefs.language, Language::System);
+        Ok(())
+    }
+
+    #[test]
+    fn setup_is_needed_until_done_and_again_after_clear() -> io::Result<()> {
+        let dir = TempDir::new("setup");
+        let mut store = open(&dir);
+        assert!(!store.setup_done());
+        store.set_setup_done(true)?;
+        let mut store = open(&dir);
+        assert!(store.setup_done());
+        store.clear()?;
+        assert!(!open(&dir).setup_done());
         Ok(())
     }
 

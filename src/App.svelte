@@ -165,14 +165,6 @@
     mode = 'settings';
   }
 
-  /** After a reset: the first profile, as after installation. */
-  function startOver(): void {
-    mode = 'profiles';
-    section = 'general';
-    localStorage.removeItem(SELECTED_KEY);
-    show(null);
-  }
-
   const SECTION_ICONS = {
     general: 'general',
     discord: 'plug',
@@ -466,7 +458,6 @@
             onsettings={(next) => {
               settings = next;
             }}
-            onreset={startOver}
           />
         </div>
       {:else if draft !== null}

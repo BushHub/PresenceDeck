@@ -14,6 +14,7 @@
     openDataFolder,
     openLink,
     resetAll,
+    restartSetup,
     setPreferences,
     type Account,
     type DiscordStatus,
@@ -35,7 +36,6 @@
     discord,
     version,
     onsettings,
-    onreset,
   }: {
     section: Section;
     settings: Settings;
@@ -44,8 +44,6 @@
     discord: DiscordStatus;
     version: string;
     onsettings: (settings: Settings) => void;
-    /** Everything was deleted and the deck starts over. */
-    onreset: () => void;
   } = $props();
 
   const REPO = 'https://github.com/BushHub/PresenceDeck';
@@ -133,8 +131,9 @@
     confirmReset = false;
     failure = null;
     try {
-      onsettings(await resetAll());
-      onreset();
+      await resetAll();
+      // Everything starts over with the first-run wizard.
+      location.reload();
     } catch (error: unknown) {
       failure = String(error);
     }
@@ -457,6 +456,17 @@
     <div class="row">
       <button type="button" class="b" onclick={() => run(() => openLink(`${REPO}/releases`))}>
         <Icon name="open" size={16} />{t('settings.about.releases')}
+      </button>
+      <button
+        type="button"
+        class="b"
+        onclick={() =>
+          run(async () => {
+            await restartSetup();
+            location.reload();
+          })}
+      >
+        <Icon name="refresh" size={16} />{t('settings.about.rerun')}
       </button>
     </div>
     <section>

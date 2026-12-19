@@ -25,6 +25,8 @@ pub struct AppState {
     frame: window::Frame,
     theme: Theme,
     settings: Settings,
+    /// The first-run wizard should show instead of the editor.
+    first_run: bool,
 }
 
 /// What the settings screen shows.
@@ -61,13 +63,14 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
     };
     // One lock: a second `core.deck()` in the same expression would wait
     // for the first one forever.
-    let (deck, theme, account, preferences) = {
+    let (deck, theme, account, preferences, first_run) = {
         let deck = core.deck();
         (
             deck.state(),
             deck.theme(),
             deck.account().cloned(),
             deck.preferences(),
+            !deck.setup_done(),
         )
     };
     AppState {
@@ -81,6 +84,7 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
         frame: window::Frame::current(),
         theme,
         settings: Settings::of(&core, preferences),
+        first_run,
     }
 }
 
@@ -248,12 +252,7 @@ pub fn set_preferences(
     mut preferences: Preferences,
     autostart: bool,
 ) -> Result<Settings, String> {
-    let id = preferences.default_client_id.trim().to_owned();
-    let valid = (17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit());
-    if !id.is_empty() && !valid {
-        return Err(core.locale().text("error.clientId"));
-    }
-    preferences.default_client_id = id;
+    preferences.default_client_id = client_id(&core, &preferences.default_client_id)?;
     if autostart != autostart::enabled() {
         autostart::set(autostart).map_err(|err| err.to_string())?;
     }
@@ -274,6 +273,60 @@ pub fn set_preferences(
     let settings = Settings::of(&core, preferences);
     crate::settings_changed(&app, &settings);
     Ok(settings)
+}
+
+/// A Client ID as typed, trimmed: empty for the shared app, or 17–20 digits.
+fn client_id(core: &Core, typed: &str) -> Result<String, String> {
+    let id = typed.trim();
+    let valid = (17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit());
+    if id.is_empty() || valid {
+        Ok(id.to_owned())
+    } else {
+        Err(core.locale().text("error.clientId"))
+    }
+}
+
+/// Ends the first-run wizard: the app for new profiles, start with the
+/// system and, if asked, the first profile on air at once.
+#[tauri::command]
+pub fn finish_setup(
+    app: AppHandle,
+    core: State<'_, Core>,
+    client_id: String,
+    autostart: bool,
+    show_now: bool,
+) -> Result<DeckState, String> {
+    let client_id = self::client_id(&core, &client_id)?;
+    if autostart != autostart::enabled() {
+        autostart::set(autostart).map_err(|err| err.to_string())?;
+    }
+    let (state, preferences) = {
+        let mut deck = core.deck();
+        let mut preferences = deck.preferences();
+        preferences.default_client_id = client_id;
+        deck.set_preferences(preferences.clone())
+            .map_err(|err| err.to_string())?;
+        deck.set_setup_done(true).map_err(|err| err.to_string())?;
+        let first = deck.state().profiles.first().map(|p| p.id.clone());
+        if let (true, Some(id)) = (show_now, first) {
+            // A first profile that Discord would refuse stays off air; the
+            // editor shows why.
+            if let Ok(action) = deck.go_live(&id, now_ms()) {
+                core.send(action);
+            }
+        }
+        (changed(&app, deck.state()), preferences)
+    };
+    crate::settings_changed(&app, &Settings::of(&core, preferences));
+    Ok(state)
+}
+
+/// Shows the first-run wizard again the next time the window loads.
+#[tauri::command]
+pub fn restart_setup(core: State<'_, Core>) -> Result<(), String> {
+    core.deck()
+        .set_setup_done(false)
+        .map_err(|err| err.to_string())
 }
 
 /// Whether Discord runs and whose it is. Uses the live connection when there
