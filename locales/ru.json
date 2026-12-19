@@ -226,5 +226,9 @@
   "lib.clock": "Скоро вернусь",
   "lib.sun": "Солнце",
   "lib.snow": "Зима",
-  "error.buttonPair": "Кнопке нужны и подпись, и ссылка"
+  "error.buttonPair": "Кнопке нужны и подпись, и ссылка",
+  "window.minimize": "Свернуть",
+  "window.maximize": "Развернуть",
+  "window.restore": "Свернуть в окно",
+  "window.close": "Закрыть в трей"
 }

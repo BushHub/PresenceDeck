@@ -80,6 +80,15 @@ export interface AppState {
   /** Client ID of the shared PresenceDeck app. */
   sharedClientId: string;
   deck: DeckState;
+  frame: Frame;
+}
+
+/** How the window frame looks. */
+export interface Frame {
+  /** The page draws minimize, maximize and close (not on macOS). */
+  controls: boolean;
+  /** Windows 11 Mica shows through the title bar and the sidebar. */
+  mica: boolean;
 }
 
 /** Why the core refused a field. */

@@ -18,6 +18,7 @@ pub struct AppState {
     discord: Status,
     shared_client_id: &'static str,
     deck: DeckState,
+    frame: window::Frame,
 }
 
 #[tauri::command]
@@ -28,6 +29,7 @@ pub fn app_state(app: AppHandle, core: State<'_, Core>) -> AppState {
         discord: core.discord.status(),
         shared_client_id: SHARED_CLIENT_ID,
         deck: core.deck().state(),
+        frame: window::Frame::current(),
     }
 }
 
