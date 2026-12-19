@@ -3,9 +3,11 @@
 //! The window is only a view. Closing it destroys the webview, and the core
 //! keeps running in the tray until the user quits from the tray menu.
 
+mod autostart;
 mod commands;
 mod discord;
 mod i18n;
+mod opener;
 mod panel;
 mod profiles;
 mod state;
@@ -18,7 +20,7 @@ use crate::discord::Image;
 use crate::profiles::{Deck, DeckState, Profile, Theme};
 
 /// Starts the app with the window closed, in the tray only.
-const MINIMIZED_FLAG: &str = "--minimized";
+const MINIMIZED_FLAG: &str = autostart::ARG;
 
 /// Opens the tray panel at the tray corner of the screen, or closes it.
 /// Works for a running app too, so a shortcut can open the panel. The idle
@@ -36,6 +38,9 @@ const DISCORD_STATUS_EVENT: &str = "discord-status";
 /// Event the windows listen to for a new Discord account: the last one a
 /// connection reported, kept while Discord is away.
 const ACCOUNT_EVENT: &str = "discord-account";
+
+/// Event the windows listen to for changes on the settings screen.
+const SETTINGS_EVENT: &str = "settings";
 
 /// Event the windows listen to for a new interface theme.
 const THEME_EVENT: &str = "theme";
@@ -73,7 +78,11 @@ pub fn run() -> tauri::Result<()> {
             commands::revert_live,
             commands::toggle_live,
             commands::set_quick_details,
-            commands::set_theme,
+            commands::set_preferences,
+            commands::check_discord,
+            commands::open_data_folder,
+            commands::open_link,
+            commands::reset_all,
             commands::hide_to_tray,
             commands::panel_ready,
             commands::close_panel,
@@ -82,14 +91,18 @@ pub fn run() -> tauri::Result<()> {
         ])
         .setup(move |app| {
             let launched = state::now_ms();
-            let locale = i18n::Locale::detect();
             let dir = app.path().config_dir()?.join(DATA_DIR);
-            let deck = Deck::open(dir, first_profile(locale), launched)?;
+            let mut deck =
+                Deck::open(dir.clone(), first_profile(i18n::Locale::detect()), launched)?;
+            let locale = i18n::Locale::of(deck.preferences().language);
             let handle = app.handle().clone();
             let discord =
                 discord::Discord::start(move |status| on_discord_status(&handle, status))?;
             let theme = deck.theme();
-            app.manage(state::Core::new(locale, discord, deck));
+            let restore = deck.restore(launched);
+            let core = state::Core::new(locale, discord, dir, deck);
+            core.send(restore);
+            app.manage(core);
             app.set_theme(native_theme(theme));
             app.manage(panel::PanelState::default());
             // Without a tray icon the window is the only way in, so it opens
@@ -137,7 +150,7 @@ pub fn run() -> tauri::Result<()> {
 }
 
 /// The profile a new user starts with: a short example to change.
-fn first_profile(locale: i18n::Locale) -> Profile {
+pub(crate) fn first_profile(locale: i18n::Locale) -> Profile {
     let mut profile = Profile {
         title: locale.text("profile.firstTitle"),
         ..Profile::default()
@@ -167,7 +180,7 @@ fn on_discord_status(app: &AppHandle, status: &discord::Status) {
 
 /// Keeps the account of the connection for the preview, and shows it in the
 /// windows if it is new.
-fn remember_account(app: &AppHandle, account: &discord::Account) {
+pub(crate) fn remember_account(app: &AppHandle, account: &discord::Account) {
     // The first status can come before the core is managed.
     let Some(core) = app.try_state::<state::Core>() else {
         return;
@@ -199,6 +212,13 @@ pub(crate) fn apply_theme(app: &AppHandle, theme: Theme) {
     app.set_theme(native_theme(theme));
     window::on_theme_changed(app);
     if let Err(err) = app.emit(THEME_EVENT, theme) {
+        eprintln!("PresenceDeck: {err}");
+    }
+}
+
+/// Shows a change of the settings in every window.
+pub(crate) fn settings_changed(app: &AppHandle, settings: &commands::Settings) {
+    if let Err(err) = app.emit(SETTINGS_EVENT, settings) {
         eprintln!("PresenceDeck: {err}");
     }
 }

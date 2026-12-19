@@ -22,6 +22,7 @@
     on,
     launched,
     big = false,
+    tinted = true,
     selected = null,
     onpick,
   }: {
@@ -32,6 +33,8 @@
     on: number | null;
     launched: number;
     big?: boolean;
+    /** Color the header after the avatar, as Discord does without a banner. */
+    tinted?: boolean;
     selected?: Part | null;
     onpick?: (part: Part) => void;
   } = $props();
@@ -66,7 +69,7 @@
   let header: string | null = $state(null);
   $effect(() => {
     header = null;
-    if (account === null) {
+    if (account === null || !tinted) {
       return;
     }
     let current = true;

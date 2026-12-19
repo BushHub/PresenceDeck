@@ -1,5 +1,6 @@
 //! State owned by the core. The window reads it and never keeps its own copy.
 
+use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -8,21 +9,33 @@ use crate::i18n::Locale;
 use crate::profiles::{Deck, ToDiscord};
 
 pub struct Core {
-    pub locale: Locale,
+    /// Changes when the user picks another language.
+    locale: Mutex<Locale>,
     pub discord: Discord,
+    /// Folder of the profiles and settings.
+    pub data_dir: PathBuf,
     deck: Mutex<Deck>,
     /// The profile a newly opened window selects, set from the tray.
     selection: Mutex<Option<String>>,
 }
 
 impl Core {
-    pub fn new(locale: Locale, discord: Discord, deck: Deck) -> Self {
+    pub fn new(locale: Locale, discord: Discord, data_dir: PathBuf, deck: Deck) -> Self {
         Self {
-            locale,
+            locale: Mutex::new(locale),
             discord,
+            data_dir,
             deck: Mutex::new(deck),
             selection: Mutex::new(None),
         }
+    }
+
+    pub fn locale(&self) -> Locale {
+        *lock(&self.locale)
+    }
+
+    pub fn set_locale(&self, locale: Locale) {
+        *lock(&self.locale) = locale;
     }
 
     pub fn deck(&self) -> MutexGuard<'_, Deck> {

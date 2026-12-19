@@ -23,6 +23,16 @@ impl Locale {
             .map_or(Self::En, Self::from_tag)
     }
 
+    /// The locale for a language setting.
+    pub fn of(language: crate::profiles::Language) -> Self {
+        use crate::profiles::Language;
+        match language {
+            Language::System => Self::detect(),
+            Language::Ru => Self::Ru,
+            Language::En => Self::En,
+        }
+    }
+
     /// Maps a language tag such as `ru-RU` to a supported locale.
     fn from_tag(tag: &str) -> Self {
         let language = tag.split(['-', '_']).next().unwrap_or_default();

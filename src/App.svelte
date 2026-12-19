@@ -10,18 +10,18 @@
     onDeckState,
     onDiscordStatus,
     onSelectProfile,
-    onTheme,
+    onSettings,
     revertLive,
     saveProfile,
     sendNow,
     setQuickDetails,
-    setTheme,
     stopLive,
     type Account,
     type AppState,
     type DeckState,
     type DiscordStatus,
     type Profile,
+    type Settings,
   } from './lib/core';
   import { displayName } from './lib/account';
   import Avatar from './lib/Avatar.svelte';
@@ -32,9 +32,9 @@
   import Icon from './lib/Icon.svelte';
   import ImagePicker from './lib/ImagePicker.svelte';
   import Preview from './lib/Preview.svelte';
+  import SettingsView, { SECTIONS as sections, type Section } from './lib/Settings.svelte';
   import TitleBar from './lib/TitleBar.svelte';
   import { clockNow as time } from './lib/ticker.svelte';
-  import { THEMES as themes, type Theme } from './lib/theme';
   import { clock } from './lib/time';
 
   let { app }: { app: AppState } = $props();
@@ -58,7 +58,9 @@
   let confirmDelete = $state(false);
   let failure: string | null = $state(null);
   // svelte-ignore state_referenced_locally
-  let theme: Theme = $state(app.theme);
+  let settings: Settings = $state(app.settings);
+  let mode: 'profiles' | 'settings' = $state('profiles');
+  let section: Section = $state('general');
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   const live = $derived(deck.live);
@@ -67,6 +69,9 @@
   let savedAccount: Account | null = $state(app.account);
   /** The account Discord reports now, else the one of the last connection. */
   const account = $derived((discord.state === 'connected' ? discord.user : null) ?? savedAccount);
+  /** The account as the preview shows it: hidden by a setting. */
+  const previewAccount = $derived(settings.preferences.showAccount ? account : null);
+  const tinted = $derived(settings.preferences.bannerFromAvatar);
   /** Details typed in the tray panel, shown in Discord instead of the profile's. */
   const quickDetails = $derived(isLive && live ? live.details : null);
   /** The draft as Discord shows it. */
@@ -154,10 +159,26 @@
     failure = String(error);
   }
 
-  function chooseTheme(next: Theme): Promise<void> {
+  async function openSettings(): Promise<void> {
     menuOpen = false;
-    return run(() => setTheme(next));
+    await flush();
+    mode = 'settings';
   }
+
+  /** After a reset: the first profile, as after installation. */
+  function startOver(): void {
+    mode = 'profiles';
+    section = 'general';
+    localStorage.removeItem(SELECTED_KEY);
+    show(null);
+  }
+
+  const SECTION_ICONS = {
+    general: 'general',
+    discord: 'plug',
+    data: 'folder',
+    about: 'info',
+  } as const;
 
   async function run(action: () => Promise<void>): Promise<void> {
     failure = null;
@@ -262,8 +283,8 @@
         }
       }),
       onSelectProfile((id) => void select(id)),
-      onTheme((next) => {
-        theme = next;
+      onSettings((next) => {
+        settings = next;
       }),
     ];
     // Unsaved edits are saved before the window goes away.
@@ -349,29 +370,61 @@
   <TitleBar frame={app.frame} />
   <div class="body">
     <nav aria-label={t('nav.label')}>
-      <div class="grp">{t('nav.profiles')}</div>
-      <div class="list">
-        {#each deck.profiles as profile (profile.id)}
-          <button
-            type="button"
-            class="nav"
-            class:on={profile.id === selectedId}
-            aria-current={profile.id === selectedId ? 'page' : undefined}
-            onclick={() => void select(profile.id)}
-          >
-            <span class="name">
-              {(profile.id === selectedId ? draft?.title : profile.title)?.trim() ||
-                t('profile.untitled')}
-            </span>
-            {#if live?.id === profile.id}
-              <span class="dot" data-tone={tone} aria-label={t('live.onAir')}></span>
-            {/if}
-          </button>
-        {/each}
-        <button type="button" class="nav add" onclick={() => void addProfile()}>
-          <Icon name="add" size={18} />{t('nav.newProfile')}
+      {#if mode === 'settings'}
+        <button
+          type="button"
+          class="nav back"
+          onclick={() => {
+            mode = 'profiles';
+          }}
+        >
+          <Icon name="back" size={18} />{t('nav.profiles')}
         </button>
-      </div>
+        <div class="grp">{t('settings.title')}</div>
+        <div class="list">
+          {#each sections as item (item)}
+            <button
+              type="button"
+              class="nav"
+              class:on={item === section}
+              aria-current={item === section ? 'page' : undefined}
+              onclick={() => {
+                section = item;
+              }}
+            >
+              <Icon name={SECTION_ICONS[item]} />
+              <span class="name">{t(`settings.${item}`)}</span>
+              {#if item === 'discord'}
+                <span class="dot" data-tone={tone}></span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      {:else}
+        <div class="grp">{t('nav.profiles')}</div>
+        <div class="list">
+          {#each deck.profiles as profile (profile.id)}
+            <button
+              type="button"
+              class="nav"
+              class:on={profile.id === selectedId}
+              aria-current={profile.id === selectedId ? 'page' : undefined}
+              onclick={() => void select(profile.id)}
+            >
+              <span class="name">
+                {(profile.id === selectedId ? draft?.title : profile.title)?.trim() ||
+                  t('profile.untitled')}
+              </span>
+              {#if live?.id === profile.id}
+                <span class="dot" data-tone={tone} aria-label={t('live.onAir')}></span>
+              {/if}
+            </button>
+          {/each}
+          <button type="button" class="nav add" onclick={() => void addProfile()}>
+            <Icon name="add" size={18} />{t('nav.newProfile')}
+          </button>
+        </div>
+      {/if}
       <div class="account">
         <div class="avatar">
           <Avatar {account} fallback="D" size={32} />
@@ -381,11 +434,42 @@
           <span class="user">{account === null ? 'Discord' : displayName(account)}</span>
           <span class="state">{statusLine}</span>
         </div>
+        <button
+          type="button"
+          class="gear"
+          class:on={mode === 'settings'}
+          aria-label={t('settings.title')}
+          aria-pressed={mode === 'settings'}
+          title={t('settings.title')}
+          onclick={() => {
+            if (mode === 'settings') {
+              mode = 'profiles';
+            } else {
+              void openSettings();
+            }
+          }}
+        >
+          <Icon name="settings" />
+        </button>
       </div>
     </nav>
 
     <main>
-      {#if draft !== null}
+      {#if mode === 'settings'}
+        <div class="scroll settings-scroll">
+          <SettingsView
+            {section}
+            {settings}
+            {account}
+            {discord}
+            version={app.version}
+            onsettings={(next) => {
+              settings = next;
+            }}
+            onreset={startOver}
+          />
+        </div>
+      {:else if draft !== null}
         <div class="head">
           <div class="title-row">
             {#if renaming}
@@ -481,20 +565,6 @@
                   >
                     <Icon name="delete" size={18} />{t('action.delete')}
                   </button>
-                  <div class="hr"></div>
-                  <span class="group">{t('theme.title')}</span>
-                  {#each themes as option (option)}
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={theme === option}
-                      onclick={() => void chooseTheme(option)}
-                    >
-                      <span class="check">
-                        {#if theme === option}<Icon name="checkmark" size={18} />{/if}
-                      </span>{t(`theme.${option}`)}
-                    </button>
-                  {/each}
                 </div>
               {/if}
             </div>
@@ -550,7 +620,8 @@
                 <span class="lab">{isLive ? t('preview.nowInDiscord') : t('preview.title')}</span>
                 <Preview
                   profile={shown ?? draft}
-                  {account}
+                  account={previewAccount}
+                  {tinted}
                   on={isLive && live ? live.on : null}
                   launched={deck.launched}
                 />
@@ -572,7 +643,8 @@
             <CardTab
               bind:profile={draft}
               {errors}
-              {account}
+              account={previewAccount}
+              {tinted}
               on={isLive && live ? live.on : null}
               launched={deck.launched}
               onimage={(small) => {
@@ -766,7 +838,7 @@
     align-items: center;
     gap: 10px;
     margin-top: 8px;
-    padding: 8px;
+    padding: 6px 6px 6px 8px;
     border-radius: 8px;
     background: var(--base);
   }
@@ -787,6 +859,43 @@
     border-radius: 50%;
     background: var(--led-off);
     box-shadow: 0 0 0 3px var(--base);
+  }
+
+  .gear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    margin-left: auto;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--tx3);
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--ease),
+      color 150ms var(--ease);
+  }
+
+  .gear:hover,
+  .gear.on {
+    background: var(--hover);
+    color: var(--tx);
+  }
+
+  .gear.on {
+    background: var(--active);
+  }
+
+  .nav.back {
+    margin-top: 8px;
+    color: var(--tx3);
+  }
+
+  .settings-scroll {
+    padding: 28px 40px 40px;
   }
 
   .who {
@@ -939,19 +1048,6 @@
 
   .menu .hr {
     margin: 4px 0;
-  }
-
-  .menu .group {
-    padding: 6px 10px 2px;
-    color: var(--tx3);
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .check {
-    display: inline-flex;
-    width: 18px;
-    color: var(--led);
   }
 
   .down {

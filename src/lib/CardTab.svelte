@@ -11,6 +11,7 @@
     profile = $bindable(),
     errors,
     account,
+    tinted,
     on,
     launched,
     onimage,
@@ -18,6 +19,7 @@
     profile: Profile;
     errors: Record<string, string>;
     account: Account | null;
+    tinted: boolean;
     on: number | null;
     launched: number;
     onimage: (small: boolean) => void;
@@ -81,6 +83,7 @@
     <Preview
       {profile}
       {account}
+      {tinted}
       {on}
       {launched}
       big

@@ -106,7 +106,43 @@ export interface AppState {
   frame: Frame;
   /** The interface theme setting. */
   theme: Theme;
+  settings: Settings;
 }
+
+/** The interface language setting. */
+export type Language = 'system' | 'ru' | 'en';
+
+/** What the settings screen changes. */
+export interface Preferences {
+  theme: Theme;
+  language: Language;
+  /** Put the profile that was on air back on air when the app starts. */
+  restoreLive: boolean;
+  /** Show the Discord avatar and name in the preview. */
+  showAccount: boolean;
+  /** Color the preview header after the avatar. */
+  bannerFromAvatar: boolean;
+  /** Client ID new profiles get. Empty uses the shared app. */
+  defaultClientId: string;
+}
+
+/** What the settings screen shows. */
+export interface Settings {
+  preferences: Preferences;
+  /** Starts with the system, as the system has it now. */
+  autostart: boolean;
+  /** The language the interface shows. */
+  locale: Locale;
+  /** Folder of the profiles and settings. */
+  dataDir: string;
+}
+
+/** Whether Discord runs and answers. */
+export type Probe =
+  | { state: 'found'; account: Account | null }
+  | { state: 'notRunning' }
+  | { state: 'accessDenied' }
+  | { state: 'noAnswer' };
 
 /** How the window frame looks. */
 export interface Frame {
@@ -140,6 +176,7 @@ const ACCOUNT_EVENT = 'discord-account';
 const DECK_EVENT = 'deck-state';
 const SELECT_EVENT = 'select-profile';
 const THEME_EVENT = 'theme';
+const SETTINGS_EVENT = 'settings';
 
 /** Returns the result, or the field errors the core refused it with. */
 async function orErrors<T>(call: Promise<T>): Promise<T | FieldError[]> {
@@ -229,9 +266,29 @@ export function openWindow(profile: string | null = null): Promise<void> {
   return invoke('open_window', { profile });
 }
 
-/** Saves the interface theme; every window switches to it. */
-export function setTheme(theme: Theme): Promise<void> {
-  return invoke('set_theme', { theme });
+/** Saves the settings; every window follows the new theme. */
+export function setPreferences(preferences: Preferences, autostart: boolean): Promise<Settings> {
+  return invoke('set_preferences', { preferences, autostart });
+}
+
+/** Tells whether Discord runs and whose it is, without showing anything. */
+export function checkDiscord(): Promise<Probe> {
+  return invoke('check_discord');
+}
+
+/** Opens the folder of the profiles and settings. */
+export function openDataFolder(): Promise<void> {
+  return invoke('open_data_folder');
+}
+
+/** Opens an https page in the browser. */
+export function openLink(url: string): Promise<void> {
+  return invoke('open_link', { url });
+}
+
+/** Deletes every profile and setting and starts over. */
+export function resetAll(): Promise<Settings> {
+  return invoke('reset_all');
 }
 
 export function quit(): Promise<void> {
@@ -255,6 +312,13 @@ export function onAccount(handler: (account: Account) => void): Promise<Unlisten
 /** The theme setting changed in some window. */
 export function onTheme(handler: (theme: Theme) => void): Promise<UnlistenFn> {
   return listen<Theme>(THEME_EVENT, (event) => {
+    handler(event.payload);
+  });
+}
+
+/** The settings changed. */
+export function onSettings(handler: (settings: Settings) => void): Promise<UnlistenFn> {
+  return listen<Settings>(SETTINGS_EVENT, (event) => {
     handler(event.payload);
   });
 }

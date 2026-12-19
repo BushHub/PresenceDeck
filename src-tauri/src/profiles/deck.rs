@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::Profile;
-use super::store::{Store, Theme};
+use super::store::{Preferences, Store, Theme};
 use crate::discord::{Account, FieldError, Request};
 
 /// What Discord should do after a change.
@@ -112,8 +112,17 @@ impl Deck {
         self.store.theme()
     }
 
+    #[cfg(test)]
     pub fn set_theme(&mut self, theme: Theme) -> io::Result<()> {
         self.store.set_theme(theme)
+    }
+
+    pub fn preferences(&self) -> Preferences {
+        self.store.preferences()
+    }
+
+    pub fn set_preferences(&mut self, preferences: Preferences) -> io::Result<()> {
+        self.store.set_preferences(preferences)
     }
 
     pub fn account(&self) -> Option<&Account> {
@@ -211,6 +220,7 @@ impl Deck {
         }
         if self.live_id() == Some(id) {
             self.live = None;
+            self.remember_live();
             return Ok(ToDiscord::Stop);
         }
         Ok(ToDiscord::Nothing)
@@ -275,14 +285,50 @@ impl Deck {
             details: None,
         });
         self.last = Some(id.to_owned());
+        self.remember_live();
         Ok(self.send(id, on, true))
     }
 
     pub fn stop(&mut self) -> ToDiscord {
         match self.live.take() {
-            Some(_) => ToDiscord::Stop,
+            Some(_) => {
+                self.remember_live();
+                ToDiscord::Stop
+            }
             None => ToDiscord::Nothing,
         }
+    }
+
+    /// Saves which profile is on air, for «Включать последний профиль».
+    fn remember_live(&mut self) {
+        let id = self.live.as_ref().map(|live| live.id.clone());
+        if let Err(err) = self.store.set_live_profile(id.as_deref()) {
+            eprintln!("PresenceDeck: profile on air not saved: {err}");
+        }
+    }
+
+    /// At start: puts the profile that was on air at the last exit back on
+    /// air, if the user wants that.
+    pub fn restore(&mut self, now: u64) -> ToDiscord {
+        if !self.store.preferences().restore_live {
+            return ToDiscord::Nothing;
+        }
+        let Some(id) = self.store.live_profile().map(str::to_owned) else {
+            return ToDiscord::Nothing;
+        };
+        self.go_live(&id, now).unwrap_or(ToDiscord::Nothing)
+    }
+
+    /// Deletes every profile and setting and starts again with `first`.
+    pub fn reset(&mut self, first: Profile) -> io::Result<ToDiscord> {
+        let stop = match self.live.take() {
+            Some(_) => ToDiscord::Stop,
+            None => ToDiscord::Nothing,
+        };
+        self.last = None;
+        self.store.clear()?;
+        self.store.insert(first, None)?;
+        Ok(stop)
     }
 
     /// Sends waiting edits of the profile on air without waiting.
@@ -396,6 +442,52 @@ mod tests {
         assert_eq!(request.activity.details, "Coding");
         assert_eq!(request.activity.timestamps.start, Some(NOW));
         assert_eq!(deck.state().live.map(|l| l.id), Some(id));
+        Ok(())
+    }
+
+    #[test]
+    fn profile_on_air_comes_back_only_when_wanted() -> io::Result<()> {
+        let dir = TempDir::new("restore");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        deck.save(edit(&deck, &id, "Coding"), false, NOW)?;
+        assert!(deck.go_live(&id, NOW).is_ok());
+        drop(deck);
+
+        // Off by default.
+        let mut deck = self::deck(&dir);
+        assert_eq!(deck.restore(NOW), ToDiscord::Nothing);
+        let mut preferences = deck.preferences();
+        preferences.restore_live = true;
+        deck.set_preferences(preferences)?;
+        assert!(matches!(deck.restore(NOW), ToDiscord::Now(_)));
+        assert_eq!(deck.state().live.map(|l| l.id), Some(id));
+
+        // Stopped before the exit: nothing to bring back.
+        deck.stop();
+        drop(deck);
+        assert_eq!(self::deck(&dir).restore(NOW), ToDiscord::Nothing);
+        Ok(())
+    }
+
+    #[test]
+    fn reset_stops_and_starts_over() -> io::Result<()> {
+        let dir = TempDir::new("reset");
+        let mut deck = deck(&dir);
+        let id = deck.state().profiles[0].id.clone();
+        deck.save(edit(&deck, &id, "Coding"), false, NOW)?;
+        assert!(deck.go_live(&id, NOW).is_ok());
+        deck.set_theme(Theme::Dark)?;
+        let fresh = Profile {
+            title: "Fresh".into(),
+            ..Profile::default()
+        };
+        assert_eq!(deck.reset(fresh)?, ToDiscord::Stop);
+        let state = deck.state();
+        assert!(state.live.is_none());
+        assert_eq!(state.profiles.len(), 1);
+        assert_eq!(state.profiles[0].title, "Fresh");
+        assert_eq!(deck.theme(), Theme::System);
         Ok(())
     }
 

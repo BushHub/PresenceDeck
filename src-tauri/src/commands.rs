@@ -3,11 +3,11 @@
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
-use crate::discord::{Account, FieldError, SHARED_CLIENT_ID, Status};
+use crate::discord::{self, Account, FieldError, Probe, SHARED_CLIENT_ID, Status};
 use crate::i18n::Locale;
-use crate::profiles::{Created, DeckState, Profile, Saved, Theme};
+use crate::profiles::{Created, DeckState, Preferences, Profile, Saved, Theme};
 use crate::state::{Core, now_ms};
-use crate::{panel, window};
+use crate::{autostart, opener, panel, window};
 
 /// Snapshot of the core state for the window.
 #[derive(Serialize)]
@@ -24,6 +24,31 @@ pub struct AppState {
     select: Option<String>,
     frame: window::Frame,
     theme: Theme,
+    settings: Settings,
+}
+
+/// What the settings screen shows.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    preferences: Preferences,
+    /// Start with the system, as the system has it now.
+    autostart: bool,
+    /// The language the interface shows, `system` resolved.
+    locale: Locale,
+    /// Folder of the profiles and settings.
+    data_dir: String,
+}
+
+impl Settings {
+    fn of(core: &Core, preferences: Preferences) -> Self {
+        Self {
+            preferences,
+            autostart: autostart::enabled(),
+            locale: core.locale(),
+            data_dir: core.data_dir.display().to_string(),
+        }
+    }
 }
 
 #[tauri::command]
@@ -36,13 +61,18 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
     };
     // One lock: a second `core.deck()` in the same expression would wait
     // for the first one forever.
-    let (deck, theme, account) = {
+    let (deck, theme, account, preferences) = {
         let deck = core.deck();
-        (deck.state(), deck.theme(), deck.account().cloned())
+        (
+            deck.state(),
+            deck.theme(),
+            deck.account().cloned(),
+            deck.preferences(),
+        )
     };
     AppState {
         version: app.package_info().version.to_string(),
-        locale: core.locale,
+        locale: core.locale(),
         discord: core.discord.status(),
         account,
         shared_client_id: SHARED_CLIENT_ID,
@@ -50,17 +80,19 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
         select,
         frame: window::Frame::current(),
         theme,
+        settings: Settings::of(&core, preferences),
     }
 }
 
 /// A new empty profile at the end of the list.
 #[tauri::command]
 pub fn create_profile(app: AppHandle, core: State<'_, Core>) -> Result<Created, String> {
+    let mut deck = core.deck();
     let template = Profile {
-        title: core.locale.text("profile.newTitle"),
+        title: core.locale().text("profile.newTitle"),
+        client_id: deck.preferences().default_client_id,
         ..Profile::default()
     };
-    let mut deck = core.deck();
     let id = deck.create(template).map_err(|err| err.to_string())?;
     let state = changed(&app, deck.state());
     Ok(Created { state, id })
@@ -79,7 +111,7 @@ pub fn duplicate_profile(
         .profiles
         .iter()
         .find(|p| p.id == id)
-        .map(|p| copy_title(core.locale, &p.title))
+        .map(|p| copy_title(core.locale(), &p.title))
         .unwrap_or_default();
     let Some(id) = deck.duplicate(&id, title).map_err(|err| err.to_string())? else {
         return Err(format!("no profile {id}"));
@@ -207,14 +239,98 @@ fn changed(app: &AppHandle, state: DeckState) -> DeckState {
     state
 }
 
-/// Saves the interface theme and shows it in every window at once.
+/// Saves the settings screen and applies what changed: theme, language and
+/// start with the system.
 #[tauri::command]
-pub fn set_theme(app: AppHandle, core: State<'_, Core>, theme: Theme) -> Result<(), String> {
-    core.deck()
-        .set_theme(theme)
-        .map_err(|err| err.to_string())?;
-    crate::apply_theme(&app, theme);
-    Ok(())
+pub fn set_preferences(
+    app: AppHandle,
+    core: State<'_, Core>,
+    mut preferences: Preferences,
+    autostart: bool,
+) -> Result<Settings, String> {
+    let id = preferences.default_client_id.trim().to_owned();
+    let valid = (17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit());
+    if !id.is_empty() && !valid {
+        return Err(core.locale().text("error.clientId"));
+    }
+    preferences.default_client_id = id;
+    if autostart != autostart::enabled() {
+        autostart::set(autostart).map_err(|err| err.to_string())?;
+    }
+    let old = {
+        let mut deck = core.deck();
+        let old = deck.preferences();
+        deck.set_preferences(preferences.clone())
+            .map_err(|err| err.to_string())?;
+        old
+    };
+    if preferences.theme != old.theme {
+        crate::apply_theme(&app, preferences.theme);
+    }
+    if preferences.language != old.language {
+        core.set_locale(Locale::of(preferences.language));
+        crate::tray::refresh(&app);
+    }
+    let settings = Settings::of(&core, preferences);
+    crate::settings_changed(&app, &settings);
+    Ok(settings)
+}
+
+/// Whether Discord runs and whose it is. Uses the live connection when there
+/// is one, otherwise connects for a moment without showing anything.
+#[tauri::command]
+pub async fn check_discord(app: AppHandle) -> Probe {
+    if let Status::Connected { user, .. } = app.state::<Core>().discord.status() {
+        return Probe::Found { account: user };
+    }
+    let probe = tauri::async_runtime::spawn_blocking(discord::probe)
+        .await
+        .unwrap_or(Probe::NoAnswer);
+    if let Probe::Found {
+        account: Some(account),
+    } = &probe
+    {
+        crate::remember_account(&app, account);
+    }
+    probe
+}
+
+/// Opens the folder of the profiles and settings.
+#[tauri::command]
+pub fn open_data_folder(core: State<'_, Core>) -> Result<(), String> {
+    opener::open(core.data_dir.as_os_str()).map_err(|err| err.to_string())
+}
+
+/// Opens a web page in the browser.
+#[tauri::command]
+pub fn open_link(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") || url.chars().any(char::is_whitespace) {
+        return Err("only https links open".into());
+    }
+    opener::open(url.as_ref()).map_err(|err| err.to_string())
+}
+
+/// Deletes every profile and setting, stops the activity and starts over
+/// with the first profile, as after installation.
+#[tauri::command]
+pub fn reset_all(app: AppHandle, core: State<'_, Core>) -> Result<Settings, String> {
+    autostart::set(false).map_err(|err| err.to_string())?;
+    let locale = Locale::detect();
+    core.set_locale(locale);
+    let preferences = {
+        let mut deck = core.deck();
+        let stop = deck
+            .reset(crate::first_profile(locale))
+            .map_err(|err| err.to_string())?;
+        core.send(stop);
+        changed(&app, deck.state());
+        deck.preferences()
+    };
+    crate::apply_theme(&app, preferences.theme);
+    crate::tray::refresh(&app);
+    let settings = Settings::of(&core, preferences);
+    crate::settings_changed(&app, &settings);
+    Ok(settings)
 }
 
 /// Destroys the main window. The app keeps running in the tray.

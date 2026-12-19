@@ -7,7 +7,7 @@ mod deck;
 mod store;
 
 pub use deck::{Created, Deck, DeckState, Saved, ToDiscord};
-pub use store::Theme;
+pub use store::{Language, Preferences, Theme};
 
 use serde::{Deserialize, Serialize};
 

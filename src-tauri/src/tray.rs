@@ -44,7 +44,7 @@ impl Look {
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let core = app.state::<Core>();
-    let locale = core.locale;
+    let locale = core.locale();
     let status = core.discord.status();
     let menu = menu(app, locale, &core.deck().state())?;
 
@@ -116,7 +116,17 @@ pub fn show_deck(app: &AppHandle, deck: &DeckState) {
     let (Some(tray), Some(core)) = (app.tray_by_id(TRAY), app.try_state::<Core>()) else {
         return;
     };
-    report(menu(app, core.locale, deck).and_then(|menu| tray.set_menu(Some(menu))));
+    report(menu(app, core.locale(), deck).and_then(|menu| tray.set_menu(Some(menu))));
+}
+
+/// Rebuilds the menu and the tooltip, after the language changed.
+pub fn refresh(app: &AppHandle) {
+    let Some(core) = app.try_state::<Core>() else {
+        return;
+    };
+    let deck = core.deck().state();
+    show_deck(app, &deck);
+    show_status(app, &core.discord.status());
 }
 
 /// Updates the icon and tooltip after a Discord status change.
@@ -126,7 +136,7 @@ pub fn show_status(app: &AppHandle, status: &Status) {
     };
     // Template only on macOS; elsewhere this sets a plain icon.
     report(icon(app, Look::of(status)).and_then(|image| tray.set_icon_templated(Some(image))));
-    report(tray.set_tooltip(Some(tooltip(core.locale, status))));
+    report(tray.set_tooltip(Some(tooltip(core.locale(), status))));
 }
 
 fn tooltip(locale: Locale, status: &Status) -> String {

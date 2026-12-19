@@ -31,12 +31,56 @@ pub enum Theme {
     Light,
 }
 
-#[derive(Default, Serialize, Deserialize)]
+/// The interface language the user picked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Language {
+    /// Follow the system.
+    #[default]
+    System,
+    Ru,
+    En,
+}
+
+/// The settings the settings screen changes. Start with the system is not
+/// here: it lives in the system itself.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Preferences {
+    pub theme: Theme,
+    pub language: Language,
+    /// Put the profile that was on air back on air when the app starts.
+    pub restore_live: bool,
+    /// Show the Discord avatar and name in the preview.
+    pub show_account: bool,
+    /// Color the preview header after the avatar.
+    pub banner_from_avatar: bool,
+    /// Client ID new profiles get. Empty uses the shared app.
+    pub default_client_id: String,
+}
+
+#[derive(Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Settings {
     profile_order: Vec<String>,
     #[serde(deserialize_with = "or_default")]
     theme: Theme,
+    #[serde(deserialize_with = "or_default")]
+    language: Language,
+    #[serde(deserialize_with = "or_default")]
+    restore_live: bool,
+    #[serde(deserialize_with = "or_true")]
+    show_account: bool,
+    #[serde(deserialize_with = "or_true")]
+    banner_from_avatar: bool,
+    #[serde(deserialize_with = "or_default")]
+    default_client_id: String,
+    /// The profile on air when the app last ran.
+    #[serde(
+        deserialize_with = "or_default",
+        skip_serializing_if = "Option::is_none"
+    )]
+    live_profile: Option<String>,
     /// The Discord account of the last connection, so the preview can show
     /// it while Discord is away.
     #[serde(
@@ -47,6 +91,32 @@ struct Settings {
     /// Settings of newer versions, kept as they are.
     #[serde(flatten)]
     other: serde_json::Map<String, serde_json::Value>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            profile_order: Vec::new(),
+            theme: Theme::default(),
+            language: Language::default(),
+            restore_live: false,
+            show_account: true,
+            banner_from_avatar: true,
+            default_client_id: String::new(),
+            live_profile: None,
+            discord_account: None,
+            other: serde_json::Map::new(),
+        }
+    }
+}
+
+/// A switch that is on unless the file says otherwise.
+fn or_true<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value.as_bool().unwrap_or(true))
 }
 
 /// A value that does not parse, such as a theme of a newer version, takes
@@ -106,8 +176,57 @@ impl Store {
         self.settings.theme
     }
 
+    #[cfg(test)]
     pub fn set_theme(&mut self, theme: Theme) -> io::Result<()> {
         self.settings.theme = theme;
+        self.write_settings()
+    }
+
+    pub fn preferences(&self) -> Preferences {
+        let s = &self.settings;
+        Preferences {
+            theme: s.theme,
+            language: s.language,
+            restore_live: s.restore_live,
+            show_account: s.show_account,
+            banner_from_avatar: s.banner_from_avatar,
+            default_client_id: s.default_client_id.clone(),
+        }
+    }
+
+    pub fn set_preferences(&mut self, preferences: Preferences) -> io::Result<()> {
+        let s = &mut self.settings;
+        s.theme = preferences.theme;
+        s.language = preferences.language;
+        s.restore_live = preferences.restore_live;
+        s.show_account = preferences.show_account;
+        s.banner_from_avatar = preferences.banner_from_avatar;
+        s.default_client_id = preferences.default_client_id;
+        self.write_settings()
+    }
+
+    pub fn live_profile(&self) -> Option<&str> {
+        self.settings.live_profile.as_deref()
+    }
+
+    /// Remembers the profile on air for the next start.
+    pub fn set_live_profile(&mut self, id: Option<&str>) -> io::Result<()> {
+        if self.settings.live_profile.as_deref() == id {
+            return Ok(());
+        }
+        self.settings.live_profile = id.map(str::to_owned);
+        self.write_settings()
+    }
+
+    /// Deletes every profile and setting. Settings of newer versions go too.
+    pub fn clear(&mut self) -> io::Result<()> {
+        for profile in std::mem::take(&mut self.profiles) {
+            match fs::remove_file(self.profile_path(&profile.id)) {
+                Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err),
+                _ => {}
+            }
+        }
+        self.settings = Settings::default();
         self.write_settings()
     }
 
@@ -374,6 +493,62 @@ pub mod tests {
         let store = open(&dir);
         let ids: Vec<&str> = store.profiles().iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, [id.as_str(), "pcopy"]);
+        Ok(())
+    }
+
+    #[test]
+    fn preferences_have_defaults_and_survive_a_restart() -> io::Result<()> {
+        let dir = TempDir::new("prefs");
+        let mut store = open(&dir);
+        let defaults = store.preferences();
+        assert!(defaults.show_account && defaults.banner_from_avatar);
+        assert!(!defaults.restore_live);
+        assert_eq!(defaults.language, Language::System);
+
+        let changed = Preferences {
+            theme: Theme::Dark,
+            language: Language::En,
+            restore_live: true,
+            show_account: false,
+            banner_from_avatar: false,
+            default_client_id: "1349108241357307904".into(),
+        };
+        store.set_preferences(changed.clone())?;
+        store.set_live_profile(Some("p1"))?;
+
+        let store = open(&dir);
+        assert_eq!(store.preferences(), changed);
+        assert_eq!(store.live_profile(), Some("p1"));
+        Ok(())
+    }
+
+    #[test]
+    fn bad_switch_values_keep_their_defaults() -> io::Result<()> {
+        let dir = TempDir::new("bad-prefs");
+        fs::create_dir_all(&dir.0)?;
+        fs::write(
+            dir.0.join(SETTINGS_FILE),
+            r#"{"showAccount":"yes","restoreLive":3,"language":"de"}"#,
+        )?;
+        let prefs = open(&dir).preferences();
+        assert!(prefs.show_account);
+        assert!(!prefs.restore_live);
+        assert_eq!(prefs.language, Language::System);
+        Ok(())
+    }
+
+    #[test]
+    fn clear_removes_profiles_and_settings() -> io::Result<()> {
+        let dir = TempDir::new("clear");
+        let mut store = open(&dir);
+        store.insert(titled("Work"), None)?;
+        store.set_theme(Theme::Light)?;
+        store.clear()?;
+        assert!(store.profiles().is_empty());
+
+        let store = open(&dir);
+        assert!(store.profiles().is_empty());
+        assert_eq!(store.theme(), Theme::System);
         Ok(())
     }
 

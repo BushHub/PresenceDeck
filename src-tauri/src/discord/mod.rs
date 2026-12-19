@@ -58,6 +58,49 @@ pub enum Status {
     InvalidClientId,
 }
 
+/// What a quick look for Discord found. It shows nothing in Discord.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Probe {
+    /// Discord answered, for this account.
+    Found { account: Option<Box<Account>> },
+    /// No Discord client runs on this computer.
+    NotRunning,
+    /// Discord runs with rights PresenceDeck does not have.
+    AccessDenied,
+    /// Discord is there but did not answer the handshake.
+    NoAnswer,
+}
+
+/// Connects to Discord with the shared app and leaves at once: tells whether
+/// Discord runs and whose it is. Blocks for up to a few seconds.
+pub fn probe() -> Probe {
+    probe_with(&mut transport::System, TIMING.reply)
+}
+
+fn probe_with(connector: &mut dyn Connector, timeout: Duration) -> Probe {
+    let denied = |err: &io::Error| err.kind() == io::ErrorKind::PermissionDenied;
+    let pipe = match connector.connect() {
+        Ok(pipe) => pipe,
+        Err(err) if denied(&err) => return Probe::AccessDenied,
+        Err(_) => return Probe::NotRunning,
+    };
+    match Connection::open(pipe, SHARED_CLIENT_ID, timeout) {
+        Ok((connection, ready)) => {
+            connection.close();
+            Probe::Found {
+                account: ready.account.map(Box::new),
+            }
+        }
+        Err(Error::Io(err)) if denied(&err) => Probe::AccessDenied,
+        Err(_) => Probe::NoAnswer,
+    }
+}
+
 /// Delays of the background thread. Tests run with shorter ones.
 #[derive(Clone, Copy)]
 struct Timing {
@@ -580,6 +623,23 @@ mod tests {
         assert_eq!(fields, ["clientId", "details"]);
         thread::sleep(Duration::from_millis(50));
         assert_eq!(fake.state().connections, 0);
+    }
+
+    #[test]
+    fn probe_finds_discord_and_its_account_without_an_activity() {
+        let mut fake = fake::Discord::default();
+        let found = probe_with(&mut fake, Duration::from_millis(500));
+        let Probe::Found { account } = found else {
+            panic!("expected Discord, got {found:?}");
+        };
+        assert_eq!(account.map(|a| a.username).as_deref(), Some("bush"));
+        assert!(fake.state().activities.is_empty());
+
+        fake.quit();
+        assert_eq!(
+            probe_with(&mut fake, Duration::from_millis(500)),
+            Probe::NotRunning
+        );
     }
 
     #[test]
