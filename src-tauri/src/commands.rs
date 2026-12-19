@@ -3,7 +3,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
-use crate::discord::{FieldError, SHARED_CLIENT_ID, Status};
+use crate::discord::{Account, FieldError, SHARED_CLIENT_ID, Status};
 use crate::i18n::Locale;
 use crate::profiles::{Created, DeckState, Profile, Saved, Theme};
 use crate::state::{Core, now_ms};
@@ -16,6 +16,8 @@ pub struct AppState {
     version: String,
     locale: Locale,
     discord: Status,
+    /// The Discord account of the last connection.
+    account: Option<Account>,
     shared_client_id: &'static str,
     deck: DeckState,
     /// The profile the window should open with, if the tray asked for one.
@@ -34,14 +36,15 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
     };
     // One lock: a second `core.deck()` in the same expression would wait
     // for the first one forever.
-    let (deck, theme) = {
+    let (deck, theme, account) = {
         let deck = core.deck();
-        (deck.state(), deck.theme())
+        (deck.state(), deck.theme(), deck.account().cloned())
     };
     AppState {
         version: app.package_info().version.to_string(),
         locale: core.locale,
         discord: core.discord.status(),
+        account,
         shared_client_id: SHARED_CLIENT_ID,
         deck,
         select,

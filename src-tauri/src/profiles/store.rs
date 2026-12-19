@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::Profile;
+use crate::discord::Account;
 
 const PROFILES_DIR: &str = "profiles";
 const SETTINGS_FILE: &str = "settings.json";
@@ -36,6 +37,13 @@ struct Settings {
     profile_order: Vec<String>,
     #[serde(deserialize_with = "or_default")]
     theme: Theme,
+    /// The Discord account of the last connection, so the preview can show
+    /// it while Discord is away.
+    #[serde(
+        deserialize_with = "or_default",
+        skip_serializing_if = "Option::is_none"
+    )]
+    discord_account: Option<Account>,
     /// Settings of newer versions, kept as they are.
     #[serde(flatten)]
     other: serde_json::Map<String, serde_json::Value>,
@@ -101,6 +109,20 @@ impl Store {
     pub fn set_theme(&mut self, theme: Theme) -> io::Result<()> {
         self.settings.theme = theme;
         self.write_settings()
+    }
+
+    pub fn account(&self) -> Option<&Account> {
+        self.settings.discord_account.as_ref()
+    }
+
+    /// Remembers the account. Returns whether it changed.
+    pub fn set_account(&mut self, account: Account) -> io::Result<bool> {
+        if self.settings.discord_account.as_ref() == Some(&account) {
+            return Ok(false);
+        }
+        self.settings.discord_account = Some(account);
+        self.write_settings()?;
+        Ok(true)
     }
 
     pub fn get(&self, id: &str) -> Option<&Profile> {
@@ -352,6 +374,39 @@ pub mod tests {
         let store = open(&dir);
         let ids: Vec<&str> = store.profiles().iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, [id.as_str(), "pcopy"]);
+        Ok(())
+    }
+
+    #[test]
+    fn account_survives_a_restart_and_is_written_once() -> io::Result<()> {
+        let dir = TempDir::new("account");
+        let mut store = open(&dir);
+        assert_eq!(store.account(), None);
+        let account = Account {
+            id: "1".into(),
+            username: "bush".into(),
+            avatar: Some("1269e74af4df7417b13759eae50c83dc".into()),
+            ..Account::default()
+        };
+        assert!(store.set_account(account.clone())?);
+        assert!(!store.set_account(account.clone())?);
+
+        let store = open(&dir);
+        assert_eq!(store.account(), Some(&account));
+        Ok(())
+    }
+
+    #[test]
+    fn broken_account_is_forgotten_not_fatal() -> io::Result<()> {
+        let dir = TempDir::new("bad-account");
+        fs::create_dir_all(&dir.0)?;
+        fs::write(
+            dir.0.join(SETTINGS_FILE),
+            r#"{"theme":"dark","discordAccount":{"id":5}}"#,
+        )?;
+        let store = open(&dir);
+        assert_eq!(store.account(), None);
+        assert_eq!(store.theme(), Theme::Dark);
         Ok(())
     }
 

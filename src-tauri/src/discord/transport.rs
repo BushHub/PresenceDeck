@@ -304,7 +304,7 @@ mod tests {
                     let reply = match frame.op {
                         Opcode::Handshake => serde_json::json!({
                             "cmd": "DISPATCH", "evt": "READY",
-                            "data": { "user": { "username": "bush" } }
+                            "data": { "user": { "id": "1", "username": "bush" } }
                         }),
                         Opcode::Frame => serde_json::json!({
                             "cmd": "SET_ACTIVITY", "evt": null, "nonce": message["nonce"]
@@ -326,7 +326,8 @@ mod tests {
             Ok(opened) => opened,
             Err(err) => panic!("handshake failed: {err}"),
         };
-        assert_eq!(ready.user.as_deref(), Some("bush"));
+        let name = ready.account.map(|account| account.username);
+        assert_eq!(name.as_deref(), Some("bush"));
         let activity = serde_json::json!({ "details": "x".repeat(3000) });
         assert!(matches!(
             connection.set_activity(1, Some(&activity)),

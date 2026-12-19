@@ -7,7 +7,9 @@
 </script>
 
 <script lang="ts">
-  import type { Profile } from './core';
+  import { avatarUrl, badgeUrl, displayName, mainColor } from './account';
+  import Avatar from './Avatar.svelte';
+  import type { Account, Profile } from './core';
   import { t } from './i18n';
   import Icon from './Icon.svelte';
   import { previewUrl } from './library';
@@ -16,7 +18,7 @@
 
   let {
     profile,
-    user,
+    account,
     on,
     launched,
     big = false,
@@ -24,7 +26,8 @@
     onpick,
   }: {
     profile: Profile;
-    user: string | null;
+    /** The Discord account; `null` shows a placeholder. */
+    account: Account | null;
     /** When the profile went on air; null previews it as if it started now. */
     on: number | null;
     launched: number;
@@ -55,7 +58,27 @@
         : t('preview.party', { size: activity.party.size, max: activity.party.max }),
   );
   const line = $derived(timeLine(profile, on ?? opened, launched, time.now));
-  const initial = $derived((user ?? t('preview.you')).slice(0, 1).toUpperCase());
+  const name = $derived(account === null ? t('preview.you') : displayName(account));
+  const badge = $derived(account?.tag ? badgeUrl(account.tag) : null);
+  // Animated avatars and decorations play only under the pointer.
+  let hovered = $state(false);
+  // Without a banner Discord colors the header after the avatar.
+  let header: string | null = $state(null);
+  $effect(() => {
+    header = null;
+    if (account === null) {
+      return;
+    }
+    let current = true;
+    void mainColor(avatarUrl(account)).then((color) => {
+      if (current) {
+        header = color;
+      }
+    });
+    return () => {
+      current = false;
+    };
+  });
 </script>
 
 {#snippet part(name: Part, cls: string, content: () => ReturnType<import('svelte').Snippet>)}
@@ -85,15 +108,40 @@
   {/if}
 {/snippet}
 
-<div class="card" class:big>
-  <div class="banner"></div>
+<div
+  class="card"
+  class:big
+  role="presentation"
+  onmouseenter={() => {
+    hovered = true;
+  }}
+  onmouseleave={() => {
+    hovered = false;
+  }}
+>
+  <div class="banner" style:background-color={header}></div>
   <div class="body">
     <div class="who">
       <div class="avatar">
-        <span>{initial}</span>
+        <Avatar {account} fallback={name} size={80} animate={hovered} />
         <i></i>
       </div>
-      <span class="user">{user ?? t('preview.you')}</span>
+      <div class="names">
+        <span class="user">{name}</span>
+        {#if account !== null}
+          <span class="handle">
+            {account.username}
+            {#if account.tag}
+              <span class="tag">
+                {#if badge !== null}
+                  <span class="badge" style:background-image="url('{badge}')"></span>
+                {/if}
+                {account.tag.text}
+              </span>
+            {/if}
+          </span>
+        {/if}
+      </div>
     </div>
     <div class="activity">
       <span class="kind">{t(`preview.kind.${activity.kind}`)}</span>
@@ -182,6 +230,7 @@
   .banner {
     height: 64px;
     background: var(--banner);
+    transition: background-color 0.2s;
   }
 
   .body {
@@ -202,20 +251,45 @@
     width: 80px;
     height: 80px;
     margin-top: -40px;
+    border-radius: 50%;
+    background: var(--raised);
+    box-shadow: 0 0 0 6px var(--raised);
   }
 
-  .avatar span {
+  .names {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .handle {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    background: var(--btn);
-    box-shadow: 0 0 0 6px var(--raised);
+    gap: 8px;
+    min-width: 0;
+    font-size: 14px;
     color: var(--tx2);
-    font-size: 30px;
+  }
+
+  .tag {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 5px;
+    background: var(--active);
+    color: var(--tx);
+    font-size: 12px;
     font-weight: 700;
+  }
+
+  .badge {
+    width: 14px;
+    height: 14px;
+    background: center / contain no-repeat;
   }
 
   .avatar i {

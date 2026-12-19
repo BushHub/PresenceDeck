@@ -3,13 +3,26 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { Locale } from './i18n';
 import type { Theme } from './theme';
 
+/** The Discord account of a connection, as Discord reports it to any app. */
+export interface Account {
+  id: string;
+  username: string;
+  displayName: string | null;
+  /** Avatar hash; `a_` in front marks an animated one. */
+  avatar: string | null;
+  /** Asset of the avatar decoration. */
+  decoration: string | null;
+  /** The server tag next to the name. */
+  tag: { guildId: string; text: string; badge: string | null } | null;
+}
+
 /** Discord connection state as reported by the core. */
 export type DiscordStatus =
   | { state: 'off' }
   | { state: 'waiting'; retryIn: number; accessDenied: boolean }
   | {
       state: 'connected';
-      user: string | null;
+      user: Account | null;
       pendingIn: number | null;
       rejected: string | null;
     }
@@ -83,6 +96,8 @@ export interface AppState {
   version: string;
   locale: Locale;
   discord: DiscordStatus;
+  /** The Discord account of the last connection, kept while Discord is away. */
+  account: Account | null;
   /** Client ID of the shared PresenceDeck app. */
   sharedClientId: string;
   deck: DeckState;
@@ -121,6 +136,7 @@ export interface FieldError {
 }
 
 const DISCORD_STATUS_EVENT = 'discord-status';
+const ACCOUNT_EVENT = 'discord-account';
 const DECK_EVENT = 'deck-state';
 const SELECT_EVENT = 'select-profile';
 const THEME_EVENT = 'theme';
@@ -225,6 +241,13 @@ export function quit(): Promise<void> {
 /** Changes of the profiles made in another window or in the tray menu. */
 export function onDeckState(handler: (state: DeckState) => void): Promise<UnlistenFn> {
   return listen<DeckState>(DECK_EVENT, (event) => {
+    handler(event.payload);
+  });
+}
+
+/** A connection reported another Discord account. */
+export function onAccount(handler: (account: Account) => void): Promise<UnlistenFn> {
+  return listen<Account>(ACCOUNT_EVENT, (event) => {
     handler(event.payload);
   });
 }

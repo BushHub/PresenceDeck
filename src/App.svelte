@@ -6,6 +6,7 @@
     duplicateProfile,
     goLive,
     moveProfile,
+    onAccount,
     onDeckState,
     onDiscordStatus,
     onSelectProfile,
@@ -16,11 +17,14 @@
     setQuickDetails,
     setTheme,
     stopLive,
+    type Account,
     type AppState,
     type DeckState,
     type DiscordStatus,
     type Profile,
   } from './lib/core';
+  import { displayName } from './lib/account';
+  import Avatar from './lib/Avatar.svelte';
   import CardTab from './lib/CardTab.svelte';
   import { errorTexts } from './lib/errors';
   import FieldsTab from './lib/FieldsTab.svelte';
@@ -59,7 +63,10 @@
 
   const live = $derived(deck.live);
   const isLive = $derived(live !== null && live.id === selectedId);
-  const user = $derived(discord.state === 'connected' ? discord.user : null);
+  // svelte-ignore state_referenced_locally
+  let savedAccount: Account | null = $state(app.account);
+  /** The account Discord reports now, else the one of the last connection. */
+  const account = $derived((discord.state === 'connected' ? discord.user : null) ?? savedAccount);
   /** Details typed in the tray panel, shown in Discord instead of the profile's. */
   const quickDetails = $derived(isLive && live ? live.details : null);
   /** The draft as Discord shows it. */
@@ -244,6 +251,9 @@
       onDiscordStatus((status) => {
         discord = status;
       }),
+      onAccount((next) => {
+        savedAccount = next;
+      }),
       // The tray panel and the tray menu switch profiles too.
       onDeckState((state) => {
         deck = state;
@@ -364,11 +374,11 @@
       </div>
       <div class="account">
         <div class="avatar">
-          <span>{(user ?? 'D').slice(0, 1).toUpperCase()}</span>
+          <Avatar {account} fallback="D" size={32} />
           <i data-tone={tone}></i>
         </div>
         <div class="who">
-          <span class="user">{user ?? 'Discord'}</span>
+          <span class="user">{account === null ? 'Discord' : displayName(account)}</span>
           <span class="state">{statusLine}</span>
         </div>
       </div>
@@ -540,7 +550,7 @@
                 <span class="lab">{isLive ? t('preview.nowInDiscord') : t('preview.title')}</span>
                 <Preview
                   profile={shown ?? draft}
-                  {user}
+                  {account}
                   on={isLive && live ? live.on : null}
                   launched={deck.launched}
                 />
@@ -562,7 +572,7 @@
             <CardTab
               bind:profile={draft}
               {errors}
-              {user}
+              {account}
               on={isLive && live ? live.on : null}
               launched={deck.launched}
               onimage={(small) => {
@@ -766,19 +776,6 @@
     width: 32px;
     height: 32px;
     flex: none;
-  }
-
-  .avatar span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--btn);
-    color: var(--tx2);
-    font-size: 13px;
-    font-weight: 700;
   }
 
   .avatar i {

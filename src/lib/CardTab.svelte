@@ -1,6 +1,6 @@
 <!-- Editor mode «Карточка»: click a part of the card, edit it on the right. -->
 <script lang="ts">
-  import type { Profile } from './core';
+  import type { Account, Profile } from './core';
   import Field from './Field.svelte';
   import { t } from './i18n';
   import Icon from './Icon.svelte';
@@ -10,14 +10,14 @@
   let {
     profile = $bindable(),
     errors,
-    user,
+    account,
     on,
     launched,
     onimage,
   }: {
     profile: Profile;
     errors: Record<string, string>;
-    user: string | null;
+    account: Account | null;
     on: number | null;
     launched: number;
     onimage: (small: boolean) => void;
@@ -80,7 +80,7 @@
   <div class="stage">
     <Preview
       {profile}
-      {user}
+      {account}
       {on}
       {launched}
       big

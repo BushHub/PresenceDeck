@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
+use super::account::Account;
 use super::frame::{self, Decoder, Frame, FrameError, Opcode};
 use super::transport::Pipe;
 
@@ -58,10 +59,11 @@ impl From<serde_json::Error> for Error {
     }
 }
 
-/// The Discord account the connection belongs to.
+/// What Discord says when the session starts.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ready {
-    pub user: Option<String>,
+    /// The account the connection belongs to.
+    pub account: Option<Account>,
 }
 
 pub struct Connection {
@@ -90,12 +92,8 @@ impl Connection {
         )?;
         let ready = connection
             .wait_for(|message| message["cmd"] == "DISPATCH" && message["evt"] == "READY")?;
-        let user = &ready["data"]["user"];
-        let name = [&user["global_name"], &user["username"]]
-            .into_iter()
-            .find_map(|value| value.as_str().filter(|name| !name.is_empty()))
-            .map(str::to_owned);
-        Ok((connection, Ready { user: name }))
+        let account = Account::from_ready(&ready["data"]["user"]);
+        Ok((connection, Ready { account }))
     }
 
     /// Shows the activity, or clears it with `None`. The inner error is
@@ -300,7 +298,7 @@ pub mod fake {
                 if state.known_ids.is_empty() || state.known_ids.iter().any(|known| known == id) {
                     let ready = json!({
                         "cmd": "DISPATCH", "evt": "READY", "nonce": null,
-                        "data": { "v": 1, "user": { "username": "bush", "global_name": "Bush" } }
+                        "data": { "v": 1, "user": { "id": "1", "username": "bush", "global_name": "Bush" } }
                     });
                     push(state, Opcode::Frame, &ready);
                 } else {
@@ -350,7 +348,8 @@ mod tests {
         let Ok((_, ready)) = open(&mut discord, "1") else {
             panic!("handshake failed");
         };
-        assert_eq!(ready.user.as_deref(), Some("Bush"));
+        let name = ready.account.and_then(|account| account.display_name);
+        assert_eq!(name.as_deref(), Some("Bush"));
     }
 
     #[test]

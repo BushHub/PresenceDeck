@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use super::Profile;
 use super::store::{Store, Theme};
-use crate::discord::{FieldError, Request};
+use crate::discord::{Account, FieldError, Request};
 
 /// What Discord should do after a change.
 #[derive(Debug, PartialEq, Eq)]
@@ -114,6 +114,16 @@ impl Deck {
 
     pub fn set_theme(&mut self, theme: Theme) -> io::Result<()> {
         self.store.set_theme(theme)
+    }
+
+    pub fn account(&self) -> Option<&Account> {
+        self.store.account()
+    }
+
+    /// Remembers the account of the Discord connection. Returns whether it
+    /// changed.
+    pub fn set_account(&mut self, account: Account) -> io::Result<bool> {
+        self.store.set_account(account)
     }
 
     pub fn live_id(&self) -> Option<&str> {

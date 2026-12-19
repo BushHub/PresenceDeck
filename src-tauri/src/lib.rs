@@ -33,6 +33,10 @@ const DATA_DIR: &str = "PresenceDeck";
 /// Event the windows listen to for Discord status changes.
 const DISCORD_STATUS_EVENT: &str = "discord-status";
 
+/// Event the windows listen to for a new Discord account: the last one a
+/// connection reported, kept while Discord is away.
+const ACCOUNT_EVENT: &str = "discord-account";
+
 /// Event the windows listen to for a new interface theme.
 const THEME_EVENT: &str = "theme";
 
@@ -151,6 +155,32 @@ fn on_discord_status(app: &AppHandle, status: &discord::Status) {
     tray::show_status(app, status);
     if let Err(err) = app.emit(DISCORD_STATUS_EVENT, status) {
         eprintln!("PresenceDeck: {err}");
+    }
+    if let discord::Status::Connected {
+        user: Some(account),
+        ..
+    } = status
+    {
+        remember_account(app, account);
+    }
+}
+
+/// Keeps the account of the connection for the preview, and shows it in the
+/// windows if it is new.
+fn remember_account(app: &AppHandle, account: &discord::Account) {
+    // The first status can come before the core is managed.
+    let Some(core) = app.try_state::<state::Core>() else {
+        return;
+    };
+    let changed = core.deck().set_account(account.clone());
+    match changed {
+        Ok(false) => {}
+        Ok(true) => {
+            if let Err(err) = app.emit(ACCOUNT_EVENT, account) {
+                eprintln!("PresenceDeck: {err}");
+            }
+        }
+        Err(err) => eprintln!("PresenceDeck: account not saved: {err}"),
     }
 }
 

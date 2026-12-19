@@ -6,6 +6,7 @@
 //! away, shows the activity again after Discord restarts, and keeps every
 //! update within Discord's rate limit.
 
+mod account;
 mod activity;
 mod connection;
 mod frame;
@@ -21,6 +22,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::Value;
 
+pub use account::Account;
 pub use activity::{Activity, FieldError, Image, Problem, Request, Timestamps};
 use connection::{CLOSE_INVALID_CLIENT_ID, Connection, Error};
 use limiter::{Limiter, Trigger};
@@ -47,7 +49,7 @@ pub enum Status {
     /// The activity is shown. `pending_in` counts the seconds until a newer
     /// one may go out; `rejected` is Discord's message if it refused it.
     Connected {
-        user: Option<String>,
+        user: Option<Box<Account>>,
         pending_in: Option<u64>,
         rejected: Option<String>,
     },
@@ -177,7 +179,7 @@ struct Wanted {
 
 struct Link {
     connection: Connection,
-    user: Option<String>,
+    user: Option<Box<Account>>,
     /// The activity Discord shows in this session.
     sent: Option<Value>,
 }
@@ -371,7 +373,7 @@ impl Worker {
             Ok((connection, ready)) => {
                 self.link = Some(Link {
                     connection,
-                    user: ready.user,
+                    user: ready.account.map(Box::new),
                     sent: None,
                 });
                 self.failures = 0;
@@ -589,7 +591,12 @@ mod tests {
         assert_eq!(
             discord.status(),
             Status::Connected {
-                user: Some("Bush".into()),
+                user: Some(Box::new(Account {
+                    id: "1".into(),
+                    username: "bush".into(),
+                    display_name: Some("Bush".into()),
+                    ..Account::default()
+                })),
                 pending_in: None,
                 rejected: None
             }
