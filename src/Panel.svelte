@@ -215,21 +215,21 @@
 
 <section class="panel" aria-label="PresenceDeck" bind:this={root}>
   <header>
-    <svg class="logo" viewBox="8 8 48 48" width="20" height="20" aria-hidden="true">
-      <rect x="8" y="14" width="48" height="42" rx="12" fill="#4A4754" />
-      <rect x="8" y="8" width="48" height="40" rx="12" fill="#F4F3F7" />
-      <rect x="16" y="18" width="14" height="14" rx="4" fill="#2A2833" />
-      <rect x="33" y="19" width="15" height="4" rx="2" fill="#2A2833" />
-      <rect x="33" y="26.5" width="10" height="4" rx="2" fill="#2A2833" />
-      <circle
-        cx="29"
-        cy="31"
-        r="5"
-        class="led"
-        data-tone={tone}
-        stroke="#F4F3F7"
-        stroke-width="2.5"
+    <svg class="logo" viewBox="12 12 232 232" width="20" height="20" aria-hidden="true">
+      <rect x="24" y="40" width="208" height="196" rx="56" class="led" data-tone={tone} />
+      <rect
+        x="24"
+        y="16"
+        width="208"
+        height="164"
+        rx="56"
+        fill="#2A2833"
+        stroke="#3B3946"
+        stroke-width="8"
       />
+      <rect x="58" y="40" width="110" height="110" rx="28" fill="#F4F3F7" />
+      <circle cx="168" cy="146" r="40" fill="#2A2833" />
+      <circle cx="168" cy="146" r="27" class="led" data-tone={tone} />
     </svg>
     <div class="who">
       <span class="app">PresenceDeck</span>

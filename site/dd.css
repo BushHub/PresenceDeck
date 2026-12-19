@@ -978,15 +978,11 @@ button.dd-row2:hover {
   background: var(--active);
   color: var(--tx);
 }
-.dd-tray-icon i {
-  position: absolute;
-  right: 7px;
-  bottom: 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--led);
-  box-shadow: 0 0 0 2px var(--active);
+.dd-tray-icon .st {
+  fill: var(--led);
+}
+.dd-tray-icon .ink {
+  fill: var(--task);
 }
 .dd-clock {
   padding: 0 8px;
@@ -996,9 +992,11 @@ button.dd-row2:hover {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.dd.off .dd-tray-name i,
-.dd.off .dd-tray-icon i {
+.dd.off .dd-tray-name i {
   background: var(--led-off);
+}
+.dd.off .dd-tray-icon .st {
+  fill: var(--led-off);
 }
 @media (max-width: 1000px) {
   .tray-sec {
