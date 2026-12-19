@@ -58,34 +58,32 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --side: #ebebef;
-    --base: #fbfbfc;
-    --raised: #f1f1f4;
-    --field: #e9e9ee;
-    --hover: rgba(20, 20, 30, 0.05);
-    --active: rgba(20, 20, 30, 0.08);
-    --line: rgba(20, 20, 30, 0.09);
-    --line2: rgba(20, 20, 30, 0.16);
-    --tx: #1d1d22;
-    --tx2: #4f4f59;
-    --tx3: #6c6c76;
-    --btn: #dedee4;
-    --btn-tx: #1d1d22;
-    --led: #2fc585;
-    --led-off: #cfccd8;
-    --cap: #fbfafd;
-    --cap-side: #bcb9c5;
-    --banner: #d5d5dc;
-    --bar: #ffffff;
-    --shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(30, 30, 50, 0.14);
-    --warn: #c98a1c;
-    --danger: #c9393c;
-    --scrim: rgba(20, 20, 30, 0.4);
+:root[data-theme='light'] {
+  --side: #ebebef;
+  --base: #fbfbfc;
+  --raised: #f1f1f4;
+  --field: #e9e9ee;
+  --hover: rgba(20, 20, 30, 0.05);
+  --active: rgba(20, 20, 30, 0.08);
+  --line: rgba(20, 20, 30, 0.09);
+  --line2: rgba(20, 20, 30, 0.16);
+  --tx: #1d1d22;
+  --tx2: #4f4f59;
+  --tx3: #6c6c76;
+  --btn: #dedee4;
+  --btn-tx: #1d1d22;
+  --led: #2fc585;
+  --led-off: #cfccd8;
+  --cap: #fbfafd;
+  --cap-side: #bcb9c5;
+  --banner: #d5d5dc;
+  --bar: #ffffff;
+  --shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(30, 30, 50, 0.14);
+  --warn: #c98a1c;
+  --danger: #c9393c;
+  --scrim: rgba(20, 20, 30, 0.4);
 
-    color-scheme: light;
-  }
+  color-scheme: light;
 }
 
 /* Windows 11: Mica shows through the title bar and the sidebar, the

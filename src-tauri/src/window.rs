@@ -8,6 +8,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
+use crate::profiles::Theme;
 use crate::state::Core;
 
 pub const MAIN: &str = "main";
@@ -68,7 +69,7 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
         .center()
         .visible(false);
     let frame = Frame::current();
-    let window = with_frame(builder, frame).build()?;
+    let window = with_frame(builder, frame, light_theme(app)).build()?;
     // WebView2 keeps a white background under the page although the window
     // is built transparent, and it hides Mica. Set once the window exists,
     // the transparent background holds.
@@ -84,6 +85,7 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
 fn with_frame<'a, R: tauri::Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
     _frame: Frame,
+    _light: bool,
 ) -> WebviewWindowBuilder<'a, R, M> {
     builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
@@ -97,24 +99,43 @@ fn with_frame<'a, R: tauri::Runtime, M: Manager<R>>(
 fn with_frame<'a, R: tauri::Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
     frame: Frame,
+    light: bool,
 ) -> WebviewWindowBuilder<'a, R, M> {
     let builder = builder.decorations(false);
     if !frame.mica {
         return builder;
     }
-    builder.transparent(true).effects(mica())
+    builder.transparent(true).effects(mica(light))
 }
 
-/// Mica in the app theme of the system. Mica left to follow the window
-/// theme stays light on frameless windows, under a dark page.
+/// Whether the app shows the light theme: the setting, or the app theme of
+/// the system when the setting follows it.
+fn light_theme(app: &AppHandle) -> bool {
+    let theme = app.state::<Core>().deck().theme();
+    match theme {
+        Theme::Light => true,
+        Theme::Dark => false,
+        Theme::System => system_is_light(),
+    }
+}
+
+#[cfg(windows)]
+fn system_is_light() -> bool {
+    crate::tray::windows_theme::apps_are_light()
+}
+
+/// Mica exists on Windows only, and macOS buttons follow the window theme.
+#[cfg(not(windows))]
+fn system_is_light() -> bool {
+    false
+}
+
+/// Mica in the app theme. Mica left to follow the window theme stays light
+/// on frameless windows, under a dark page.
 #[cfg(not(target_os = "macos"))]
-fn mica() -> tauri::utils::config::WindowEffectsConfig {
+fn mica(light: bool) -> tauri::utils::config::WindowEffectsConfig {
     use tauri::window::Effect;
 
-    #[cfg(windows)]
-    let light = crate::tray::windows_theme::apps_are_light();
-    #[cfg(not(windows))]
-    let light = false;
     tauri::utils::config::WindowEffectsConfig {
         effects: vec![if light {
             Effect::MicaLight
@@ -125,7 +146,8 @@ fn mica() -> tauri::utils::config::WindowEffectsConfig {
     }
 }
 
-/// Called when the system theme changes: Mica follows it.
+/// Called when the system theme or the theme setting changes: Mica
+/// follows the theme the app shows.
 #[cfg_attr(target_os = "macos", allow(unused_variables))]
 pub fn on_theme_changed(app: &AppHandle) {
     #[cfg(not(target_os = "macos"))]
@@ -133,7 +155,7 @@ pub fn on_theme_changed(app: &AppHandle) {
         .get_webview_window(MAIN)
         .filter(|_| Frame::current().mica)
     {
-        crate::report(window.set_effects(mica()));
+        crate::report(window.set_effects(mica(light_theme(app))));
     }
 }
 

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::Profile;
-use super::store::Store;
+use super::store::{Store, Theme};
 use crate::discord::{FieldError, Request};
 
 /// What Discord should do after a change.
@@ -106,6 +106,14 @@ impl Deck {
             resume: self.resume_id().map(str::to_owned),
             launched: self.launched,
         }
+    }
+
+    pub fn theme(&self) -> Theme {
+        self.store.theme()
+    }
+
+    pub fn set_theme(&mut self, theme: Theme) -> io::Result<()> {
+        self.store.set_theme(theme)
     }
 
     pub fn live_id(&self) -> Option<&str> {

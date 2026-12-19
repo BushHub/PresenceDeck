@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { Locale } from './i18n';
+import type { Theme } from './theme';
 
 /** Discord connection state as reported by the core. */
 export type DiscordStatus =
@@ -88,6 +89,8 @@ export interface AppState {
   /** The profile the window should open with, if the tray asked for one. */
   select: string | null;
   frame: Frame;
+  /** The interface theme setting. */
+  theme: Theme;
 }
 
 /** How the window frame looks. */
@@ -120,6 +123,7 @@ export interface FieldError {
 const DISCORD_STATUS_EVENT = 'discord-status';
 const DECK_EVENT = 'deck-state';
 const SELECT_EVENT = 'select-profile';
+const THEME_EVENT = 'theme';
 
 /** Returns the result, or the field errors the core refused it with. */
 async function orErrors<T>(call: Promise<T>): Promise<T | FieldError[]> {
@@ -209,6 +213,11 @@ export function openWindow(profile: string | null = null): Promise<void> {
   return invoke('open_window', { profile });
 }
 
+/** Saves the interface theme; every window switches to it. */
+export function setTheme(theme: Theme): Promise<void> {
+  return invoke('set_theme', { theme });
+}
+
 export function quit(): Promise<void> {
   return invoke('quit');
 }
@@ -216,6 +225,13 @@ export function quit(): Promise<void> {
 /** Changes of the profiles made in another window or in the tray menu. */
 export function onDeckState(handler: (state: DeckState) => void): Promise<UnlistenFn> {
   return listen<DeckState>(DECK_EVENT, (event) => {
+    handler(event.payload);
+  });
+}
+
+/** The theme setting changed in some window. */
+export function onTheme(handler: (theme: Theme) => void): Promise<UnlistenFn> {
+  return listen<Theme>(THEME_EVENT, (event) => {
     handler(event.payload);
   });
 }

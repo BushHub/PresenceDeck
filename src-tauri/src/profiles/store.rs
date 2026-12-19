@@ -1,5 +1,5 @@
 //! Profiles on disk: one JSON file per profile in `profiles/`, and their
-//! order in `settings.json` next to that folder.
+//! order and the app settings in `settings.json` next to that folder.
 //!
 //! Every file is written to a temporary file first and then renamed over the
 //! old one, so a crash never leaves half a profile behind. A file that does
@@ -19,16 +19,44 @@ use super::Profile;
 const PROFILES_DIR: &str = "profiles";
 const SETTINGS_FILE: &str = "settings.json";
 
+/// The interface theme the user picked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Theme {
+    /// Follow the system.
+    #[default]
+    System,
+    Dark,
+    Light,
+}
+
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Settings {
     profile_order: Vec<String>,
+    #[serde(deserialize_with = "or_default")]
+    theme: Theme,
+    /// Settings of newer versions, kept as they are.
+    #[serde(flatten)]
+    other: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A value that does not parse, such as a theme of a newer version, takes
+/// its default instead of making the whole settings file unreadable.
+fn or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(T::deserialize(value).unwrap_or_default())
 }
 
 pub struct Store {
     dir: PathBuf,
     /// In list order.
     profiles: Vec<Profile>,
+    settings: Settings,
 }
 
 impl Store {
@@ -45,9 +73,8 @@ impl Store {
                 profiles.push(profile);
             }
         }
-        let order = read_json::<Settings>(&dir.join(SETTINGS_FILE))
-            .map(|settings| settings.profile_order)
-            .unwrap_or_default();
+        let settings = read_json::<Settings>(&dir.join(SETTINGS_FILE)).unwrap_or_default();
+        let order = &settings.profile_order;
         // Listed profiles first, in their order; any others after them by title.
         let rank = |profile: &Profile| order.iter().position(|id| *id == profile.id);
         profiles.sort_by(|a, b| match (rank(a), rank(b)) {
@@ -56,11 +83,24 @@ impl Store {
             (None, Some(_)) => std::cmp::Ordering::Greater,
             (None, None) => a.title.cmp(&b.title),
         });
-        Ok(Self { dir, profiles })
+        Ok(Self {
+            dir,
+            profiles,
+            settings,
+        })
     }
 
     pub fn profiles(&self) -> &[Profile] {
         &self.profiles
+    }
+
+    pub fn theme(&self) -> Theme {
+        self.settings.theme
+    }
+
+    pub fn set_theme(&mut self, theme: Theme) -> io::Result<()> {
+        self.settings.theme = theme;
+        self.write_settings()
     }
 
     pub fn get(&self, id: &str) -> Option<&Profile> {
@@ -82,7 +122,7 @@ impl Store {
             .unwrap_or(self.profiles.len())
             .min(self.profiles.len());
         self.profiles.insert(at, profile);
-        self.write_order()?;
+        self.write_settings()?;
         Ok(id)
     }
 
@@ -106,7 +146,7 @@ impl Store {
             Err(err) => return Err(err),
         }
         self.profiles.remove(index);
-        self.write_order()?;
+        self.write_settings()?;
         Ok(true)
     }
 
@@ -118,7 +158,7 @@ impl Store {
         let profile = self.profiles.remove(from);
         let to = index.min(self.profiles.len());
         self.profiles.insert(to, profile);
-        self.write_order()?;
+        self.write_settings()?;
         Ok(true)
     }
 
@@ -134,12 +174,10 @@ impl Store {
         write_json(&self.profile_path(&profile.id), profile)
     }
 
-    fn write_order(&self) -> io::Result<()> {
-        let path = self.dir.join(SETTINGS_FILE);
-        let settings = Settings {
-            profile_order: self.profiles.iter().map(|p| p.id.clone()).collect(),
-        };
-        write_json(&path, &settings)
+    /// Saves the settings with the current order of the profiles.
+    fn write_settings(&mut self) -> io::Result<()> {
+        self.settings.profile_order = self.profiles.iter().map(|p| p.id.clone()).collect();
+        write_json(&self.dir.join(SETTINGS_FILE), &self.settings)
     }
 }
 
@@ -314,6 +352,43 @@ pub mod tests {
         let store = open(&dir);
         let ids: Vec<&str> = store.profiles().iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, [id.as_str(), "pcopy"]);
+        Ok(())
+    }
+
+    #[test]
+    fn theme_survives_a_restart_and_other_settings_stay() -> io::Result<()> {
+        let dir = TempDir::new("theme");
+        fs::create_dir_all(&dir.0)?;
+        fs::write(
+            dir.0.join(SETTINGS_FILE),
+            r#"{"profileOrder":[],"future":{"x":1}}"#,
+        )?;
+        let mut store = open(&dir);
+        assert_eq!(store.theme(), Theme::System);
+        store.set_theme(Theme::Light)?;
+        store.insert(titled("Work"), None)?;
+
+        let store = open(&dir);
+        assert_eq!(store.theme(), Theme::Light);
+        let saved = fs::read_to_string(dir.0.join(SETTINGS_FILE))?;
+        let saved: serde_json::Value = serde_json::from_str(&saved).unwrap_or_default();
+        assert_eq!(saved["theme"], "light");
+        assert_eq!(saved["future"]["x"], 1);
+        Ok(())
+    }
+
+    #[test]
+    fn unknown_theme_falls_back_to_the_system() -> io::Result<()> {
+        let dir = TempDir::new("theme-unknown");
+        let mut store = open(&dir);
+        let a = store.insert(titled("A"), None)?;
+        let b = store.insert(titled("B"), Some(0))?;
+        let order = format!(r#"{{"profileOrder":["{b}","{a}"],"theme":"purple"}}"#);
+        fs::write(dir.0.join(SETTINGS_FILE), order)?;
+        let store = open(&dir);
+        assert_eq!(store.theme(), Theme::System);
+        // The rest of the file still counts.
+        assert_eq!(titles(&store), ["B", "A"]);
         Ok(())
     }
 

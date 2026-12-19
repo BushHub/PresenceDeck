@@ -15,7 +15,7 @@ mod window;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 
 use crate::discord::Image;
-use crate::profiles::{Deck, DeckState, Profile};
+use crate::profiles::{Deck, DeckState, Profile, Theme};
 
 /// Starts the app with the window closed, in the tray only.
 const MINIMIZED_FLAG: &str = "--minimized";
@@ -32,6 +32,9 @@ const DATA_DIR: &str = "PresenceDeck";
 
 /// Event the windows listen to for Discord status changes.
 const DISCORD_STATUS_EVENT: &str = "discord-status";
+
+/// Event the windows listen to for a new interface theme.
+const THEME_EVENT: &str = "theme";
 
 /// Event the windows listen to for changes of the profiles and of the
 /// profile on air, made in any window or in the tray menu.
@@ -66,6 +69,7 @@ pub fn run() -> tauri::Result<()> {
             commands::revert_live,
             commands::toggle_live,
             commands::set_quick_details,
+            commands::set_theme,
             commands::hide_to_tray,
             commands::panel_ready,
             commands::close_panel,
@@ -80,7 +84,9 @@ pub fn run() -> tauri::Result<()> {
             let handle = app.handle().clone();
             let discord =
                 discord::Discord::start(move |status| on_discord_status(&handle, status))?;
+            let theme = deck.theme();
             app.manage(state::Core::new(locale, discord, deck));
+            app.set_theme(native_theme(theme));
             app.manage(panel::PanelState::default());
             // Without a tray icon the window is the only way in, so it opens
             // even with --minimized. A later launch also brings it back.
@@ -144,6 +150,25 @@ fn first_profile(locale: i18n::Locale) -> Profile {
 fn on_discord_status(app: &AppHandle, status: &discord::Status) {
     tray::show_status(app, status);
     if let Err(err) = app.emit(DISCORD_STATUS_EVENT, status) {
+        eprintln!("PresenceDeck: {err}");
+    }
+}
+
+/// The window theme for a theme setting. `None` follows the system.
+fn native_theme(theme: Theme) -> Option<tauri::Theme> {
+    match theme {
+        Theme::System => None,
+        Theme::Dark => Some(tauri::Theme::Dark),
+        Theme::Light => Some(tauri::Theme::Light),
+    }
+}
+
+/// Shows a new theme setting: the system parts of the windows (Mica, the
+/// macOS buttons) follow the app theme, the pages follow the event.
+pub(crate) fn apply_theme(app: &AppHandle, theme: Theme) {
+    app.set_theme(native_theme(theme));
+    window::on_theme_changed(app);
+    if let Err(err) = app.emit(THEME_EVENT, theme) {
         eprintln!("PresenceDeck: {err}");
     }
 }
