@@ -103,6 +103,9 @@ export interface AppState {
   deck: DeckState;
   /** The profile the window should open with, if the tray asked for one. */
   select: string | null;
+  /** The settings section the window should open with, if the tray asked. */
+  section: string | null;
+  updates: Updates;
   frame: Frame;
   /** The interface theme setting. */
   theme: Theme;
@@ -126,7 +129,46 @@ export interface Preferences {
   bannerFromAvatar: boolean;
   /** Client ID new profiles get. Empty uses the shared app. */
   defaultClientId: string;
+  /** Look for a new version after the start and once a day. */
+  checkUpdates: boolean;
+  /** Download a new version by itself and install it at the next start. */
+  prefetchUpdates: boolean;
 }
+
+/** What the updater does now. */
+export type UpdatePhase =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'latest' }
+  | { state: 'available' }
+  | {
+      state: 'downloading';
+      received: number;
+      total: number | null;
+      /** Installs and restarts right after; otherwise waits for the next start. */
+      restart: boolean;
+    }
+  | { state: 'installing' }
+  | {
+      state: 'failed';
+      step: 'check' | 'download' | 'install';
+      reason: 'offline' | 'noRelease' | 'noPackage' | 'signature' | 'denied' | 'other';
+    };
+
+export type Updates = UpdatePhase & {
+  /** Replaces itself, asks for the system password, or only tells. */
+  method: 'direct' | 'package' | 'manual';
+  /** The newer version, if one is known. */
+  version: string | null;
+  /** Its changes, one per line. */
+  notes: string[];
+  /** Downloaded, and its signature is right. */
+  ready: boolean;
+  /** When GitHub last answered, in milliseconds. */
+  checkedAt: number | null;
+  /** Remind of the new version outside the settings. */
+  remind: boolean;
+};
 
 /** What the settings screen shows. */
 export interface Settings {
@@ -179,6 +221,8 @@ const DECK_EVENT = 'deck-state';
 const SELECT_EVENT = 'select-profile';
 const THEME_EVENT = 'theme';
 const SETTINGS_EVENT = 'settings';
+const UPDATES_EVENT = 'updates';
+const SECTION_EVENT = 'show-section';
 
 /** Returns the result, or the field errors the core refused it with. */
 async function orErrors<T>(call: Promise<T>): Promise<T | FieldError[]> {
@@ -338,6 +382,43 @@ export function onTheme(handler: (theme: Theme) => void): Promise<UnlistenFn> {
 /** The settings changed. */
 export function onSettings(handler: (settings: Settings) => void): Promise<UnlistenFn> {
   return listen<Settings>(SETTINGS_EVENT, (event) => {
+    handler(event.payload);
+  });
+}
+
+/** Looks for a new version. The result comes with {@link onUpdates}. */
+export function checkUpdates(): Promise<void> {
+  return invoke('check_updates');
+}
+
+/** Downloads the new version if needed, installs it and restarts the app. */
+export function installUpdate(): Promise<void> {
+  return invoke('install_update');
+}
+
+export function cancelUpdate(): Promise<void> {
+  return invoke('cancel_update');
+}
+
+/** No reminders of the new version until the next start. */
+export function snoozeUpdate(): Promise<void> {
+  return invoke('snooze_update');
+}
+
+/** Opens the main window on the update settings and closes the tray panel. */
+export function openUpdates(): Promise<void> {
+  return invoke('open_updates');
+}
+
+export function onUpdates(handler: (updates: Updates) => void): Promise<UnlistenFn> {
+  return listen<Updates>(UPDATES_EVENT, (event) => {
+    handler(event.payload);
+  });
+}
+
+/** The tray asks the window to show a settings section. */
+export function onShowSection(handler: (section: string) => void): Promise<UnlistenFn> {
+  return listen<string>(SECTION_EVENT, (event) => {
     handler(event.payload);
   });
 }

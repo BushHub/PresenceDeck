@@ -1,7 +1,12 @@
 name: Build
 
 # Builds the installers for every platform and measures idle memory and CPU.
-# A v* tag also creates a draft GitHub release with the installers attached.
+# A v* tag also creates a draft GitHub release with the installers attached
+# and with latest.json, the file installed copies look for updates in. They
+# see the new version once the draft is published.
+#
+# Updates are signed with the TAURI_SIGNING_PRIVATE_KEY secret. Without it,
+# as in forks, the installers still build, only without update packages.
 
 on:
   push:
@@ -17,8 +22,37 @@ permissions:
   contents: write
 
 jobs:
+  release:
+    name: Release data
+    runs-on: ubuntu-latest
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the version, the changes and the signing key
+        id: notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but package.json says $version"
+            exit 1
+          fi
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::A release needs the TAURI_SIGNING_PRIVATE_KEY secret"
+            exit 1
+          fi
+          {
+            echo 'notes<<END_OF_NOTES'
+            node scripts/release.mjs notes
+            echo 'END_OF_NOTES'
+          } >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.name }}
+    needs: release
     strategy:
       fail-fast: false
       matrix:
@@ -65,12 +99,16 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && '--config src-tauri/tauri.signed.conf.json' || '' }}
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: PresenceDeck ${{ github.ref_name }}
-          releaseBody: Draft. Write the list of changes for users before publishing.
+          releaseBody: ${{ needs.release.outputs.notes }}
           releaseDraft: true
+          # Written by the manifest job, once every package is there.
+          uploadUpdaterJson: false
           uploadWorkflowArtifacts: true
 
       - name: Measure idle usage (Windows)
@@ -92,3 +130,18 @@ jobs:
           Xvfb :99 -screen 0 1920x1080x24 &
           sleep 2
           dbus-run-session -- bash -c "openbox & sleep 2; scripts/measure-idle.sh '${{ matrix.binary }}'"
+
+  manifest:
+    name: Update data
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the signatures and write latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir packages
+          node scripts/release.mjs manifest packages
+          gh release upload "$GITHUB_REF_NAME" packages/latest.json --clobber

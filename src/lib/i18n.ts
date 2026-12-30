@@ -9,10 +9,17 @@ export type Locale = 'en' | 'ru';
 const dictionaries: Record<Locale, Messages> = { en, ru };
 
 let current: Messages = en;
+let currentLocale: Locale = 'en';
 
 export function setLocale(locale: Locale): void {
   current = dictionaries[locale];
+  currentLocale = locale;
   document.documentElement.lang = locale;
+}
+
+/** The language of the interface, for dates and numbers. */
+export function getLocale(): Locale {
+  return currentLocale;
 }
 
 /** Returns the text for a key, with `{name}` placeholders filled from params. */

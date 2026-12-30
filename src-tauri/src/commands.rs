@@ -7,6 +7,7 @@ use crate::discord::{self, Account, FieldError, Probe, SHARED_CLIENT_ID, Status}
 use crate::i18n::Locale;
 use crate::profiles::{Created, DeckState, Preferences, Profile, Saved, Theme};
 use crate::state::{Core, now_ms};
+use crate::updates::{self, Updates};
 use crate::{autostart, opener, panel, window};
 
 /// Snapshot of the core state for the window.
@@ -22,6 +23,10 @@ pub struct AppState {
     deck: DeckState,
     /// The profile the window should open with, if the tray asked for one.
     select: Option<String>,
+    /// The settings section the window should open with, if the tray asked
+    /// for one.
+    section: Option<&'static str>,
+    updates: updates::View,
     frame: window::Frame,
     theme: Theme,
     settings: Settings,
@@ -54,12 +59,17 @@ impl Settings {
 }
 
 #[tauri::command]
-pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -> AppState {
-    // Only the main window selects profiles.
-    let select = if window.label() == window::MAIN {
-        core.take_selection()
+pub fn app_state(
+    app: AppHandle,
+    window: WebviewWindow,
+    core: State<'_, Core>,
+    updates: State<'_, Updates>,
+) -> AppState {
+    // Only the main window selects profiles and shows the settings.
+    let (select, section) = if window.label() == window::MAIN {
+        (core.take_selection(), core.take_section())
     } else {
-        None
+        (None, None)
     };
     // One lock: a second `core.deck()` in the same expression would wait
     // for the first one forever.
@@ -81,6 +91,8 @@ pub fn app_state(app: AppHandle, window: WebviewWindow, core: State<'_, Core>) -
         shared_client_id: SHARED_CLIENT_ID,
         deck,
         select,
+        section,
+        updates: updates.view(core.locale()),
         frame: window::Frame::current(),
         theme,
         settings: Settings::of(&core, preferences),
@@ -270,6 +282,11 @@ pub fn set_preferences(
         core.set_locale(Locale::of(preferences.language));
         crate::tray::refresh(&app);
     }
+    if preferences.prefetch_updates && !old.prefetch_updates {
+        updates::prefetch(&app);
+    } else if !preferences.prefetch_updates && old.prefetch_updates {
+        updates::stop_prefetch(&app);
+    }
     let settings = Settings::of(&core, preferences);
     crate::settings_changed(&app, &settings);
     Ok(settings)
@@ -348,6 +365,36 @@ pub async fn check_discord(app: AppHandle) -> Probe {
     probe
 }
 
+/// Looks for a new version. The result comes as an event.
+#[tauri::command]
+pub fn check_updates(app: AppHandle) {
+    updates::check(&app);
+}
+
+/// Downloads the new version if needed, installs it and restarts the app.
+#[tauri::command]
+pub fn install_update(app: AppHandle) {
+    updates::install(&app);
+}
+
+#[tauri::command]
+pub fn cancel_update(app: AppHandle) {
+    updates::cancel(&app);
+}
+
+/// No reminders of the new version until the next start.
+#[tauri::command]
+pub fn snooze_update(app: AppHandle) {
+    updates::snooze(&app);
+}
+
+/// Opens the main window on the update settings, from the tray panel.
+#[tauri::command]
+pub fn open_updates(app: AppHandle) -> Result<(), String> {
+    panel::close(&app).map_err(|err| err.to_string())?;
+    window::open_updates(&app).map_err(|err| err.to_string())
+}
+
 /// Opens the folder of the profiles and settings.
 #[tauri::command]
 pub fn open_data_folder(core: State<'_, Core>) -> Result<(), String> {
@@ -368,6 +415,7 @@ pub fn open_link(url: String) -> Result<(), String> {
 #[tauri::command]
 pub fn reset_all(app: AppHandle, core: State<'_, Core>) -> Result<Settings, String> {
     autostart::set(false).map_err(|err| err.to_string())?;
+    updates::stop_prefetch(&app);
     let locale = Locale::detect();
     core.set_locale(locale);
     let preferences = {

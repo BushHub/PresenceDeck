@@ -7,7 +7,9 @@ mod deck;
 mod store;
 
 pub use deck::{Created, Deck, DeckState, Saved, ToDiscord};
-pub use store::{Language, Preferences, Theme};
+#[cfg(test)]
+pub use store::tests::TempDir;
+pub use store::{AfterUpdate, Language, Preferences, Theme};
 
 use serde::{Deserialize, Serialize};
 

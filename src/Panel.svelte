@@ -9,6 +9,8 @@
     goLive,
     onDeckState,
     onDiscordStatus,
+    onUpdates,
+    openUpdates,
     openWindow,
     panelReady,
     quit,
@@ -18,6 +20,7 @@
     type DeckState,
     type DiscordStatus,
     type FieldError,
+    type Updates,
   } from './lib/core';
   import { errorTexts } from './lib/errors';
   import { t, type MessageKey } from './lib/i18n';
@@ -36,6 +39,8 @@
   let deck: DeckState = $state(app.deck);
   // svelte-ignore state_referenced_locally
   let discord: DiscordStatus = $state(app.discord);
+  // svelte-ignore state_referenced_locally
+  let updates: Updates = $state(app.updates);
   /** A profile that could not go on air because of its errors. */
   let broken: string | null = $state(null);
   let quick = $state('');
@@ -186,6 +191,9 @@
       }),
       onDeckState((state) => {
         deck = state;
+      }),
+      onUpdates((next) => {
+        updates = next;
       }),
     ];
     // The core places the panel by its height, so it reports it now, while
@@ -358,6 +366,13 @@
   <div class="hr"></div>
 
   <div class="actions">
+    {#if updates.remind && updates.version !== null}
+      <button type="button" class="row" onclick={() => void openUpdates()}>
+        <Icon name="download" size={18} />
+        <span class="grow">{t('tray.update', { version: updates.version })}</span>
+        <span class="news"></span>
+      </button>
+    {/if}
     <button type="button" class="row" onclick={() => void openWindow()}>
       <Icon name="open" size={18} /><span class="grow">{t('tray.open')}</span>
     </button>
@@ -676,6 +691,14 @@
 
   .row.on {
     color: var(--tx);
+  }
+
+  .news {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--news);
   }
 
   .grow {

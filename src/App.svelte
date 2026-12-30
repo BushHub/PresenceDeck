@@ -11,6 +11,8 @@
     onDiscordStatus,
     onSelectProfile,
     onSettings,
+    onShowSection,
+    onUpdates,
     revertLive,
     saveProfile,
     sendNow,
@@ -22,6 +24,7 @@
     type DiscordStatus,
     type Profile,
     type Settings,
+    type Updates,
   } from './lib/core';
   import { displayName } from './lib/account';
   import Avatar from './lib/Avatar.svelte';
@@ -61,6 +64,8 @@
   let settings: Settings = $state(app.settings);
   let mode: 'profiles' | 'settings' = $state('profiles');
   let section: Section = $state('general');
+  // svelte-ignore state_referenced_locally
+  let updates: Updates = $state(app.updates);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   const live = $derived(deck.live);
@@ -165,9 +170,19 @@
     mode = 'settings';
   }
 
+  /** The tray asks for a section by its name. */
+  async function showSection(name: string | null): Promise<void> {
+    const found = sections.find((item) => item === name);
+    if (found !== undefined) {
+      section = found;
+      await openSettings();
+    }
+  }
+
   const SECTION_ICONS = {
     general: 'general',
     discord: 'plug',
+    updates: 'download',
     data: 'folder',
     about: 'info',
   } as const;
@@ -260,6 +275,7 @@
 
   onMount(() => {
     show(app.select ?? localStorage.getItem(SELECTED_KEY));
+    void showSection(app.section);
     const listeners = [
       onDiscordStatus((status) => {
         discord = status;
@@ -278,6 +294,10 @@
       onSettings((next) => {
         settings = next;
       }),
+      onUpdates((next) => {
+        updates = next;
+      }),
+      onShowSection((name) => void showSection(name)),
     ];
     // Unsaved edits are saved before the window goes away.
     const beforeUnload = (): void => void flush();
@@ -388,6 +408,8 @@
               <span class="name">{t(`settings.${item}`)}</span>
               {#if item === 'discord'}
                 <span class="dot" data-tone={tone}></span>
+              {:else if item === 'updates' && updates.remind}
+                <span class="dot" data-tone="news" role="img" aria-label={t('updates.new')}></span>
               {/if}
             </button>
           {/each}
@@ -442,6 +464,9 @@
           }}
         >
           <Icon name="settings" />
+          {#if updates.remind && mode !== 'settings'}
+            <span class="dot" data-tone="news" role="img" aria-label={t('updates.new')}></span>
+          {/if}
         </button>
       </div>
     </nav>
@@ -455,6 +480,7 @@
             {account}
             {discord}
             version={app.version}
+            {updates}
             onsettings={(next) => {
               settings = next;
             }}
@@ -824,6 +850,10 @@
     background: var(--danger);
   }
 
+  .dot[data-tone='news'] {
+    background: var(--news);
+  }
+
   .account {
     display: flex;
     align-items: center;
@@ -852,7 +882,15 @@
     box-shadow: 0 0 0 3px var(--base);
   }
 
+  .gear .dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    box-shadow: 0 0 0 2px var(--base);
+  }
+
   .gear {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::Profile;
-use super::store::{Preferences, Store, Theme};
+use super::store::{AfterUpdate, Preferences, Store, Theme};
 use crate::discord::{Account, FieldError, Request};
 
 /// What Discord should do after a change.
@@ -315,10 +315,32 @@ impl Deck {
         }
     }
 
+    /// The last update the app installed or tried to.
+    pub fn last_update(&self) -> Option<&AfterUpdate> {
+        self.store.last_update()
+    }
+
+    pub fn set_last_update(&mut self, update: AfterUpdate) -> io::Result<()> {
+        self.store.set_last_update(update)
+    }
+
+    /// At start: what to bring back after an update. Returns it once.
+    pub fn take_after_update(&mut self) -> Option<AfterUpdate> {
+        let update = self.store.last_update().filter(|last| !last.done)?.clone();
+        let done = AfterUpdate {
+            done: true,
+            ..update.clone()
+        };
+        if let Err(err) = self.store.set_last_update(done) {
+            eprintln!("PresenceDeck: update not marked as done: {err}");
+        }
+        Some(update)
+    }
+
     /// At start: puts the profile that was on air at the last exit back on
-    /// air, if the user wants that.
-    pub fn restore(&mut self, now: u64) -> ToDiscord {
-        if !self.store.preferences().restore_live {
+    /// air, if the user wants that or an update took it off air.
+    pub fn restore(&mut self, now: u64, updated: bool) -> ToDiscord {
+        if !updated && !self.store.preferences().restore_live {
             return ToDiscord::Nothing;
         }
         let Some(id) = self.store.live_profile().map(str::to_owned) else {
@@ -464,17 +486,46 @@ mod tests {
 
         // Off by default.
         let mut deck = self::deck(&dir);
-        assert_eq!(deck.restore(NOW), ToDiscord::Nothing);
+        assert_eq!(deck.restore(NOW, false), ToDiscord::Nothing);
         let mut preferences = deck.preferences();
         preferences.restore_live = true;
         deck.set_preferences(preferences)?;
-        assert!(matches!(deck.restore(NOW), ToDiscord::Now(_)));
+        assert!(matches!(deck.restore(NOW, false), ToDiscord::Now(_)));
         assert_eq!(deck.state().live.map(|l| l.id), Some(id));
 
         // Stopped before the exit: nothing to bring back.
         deck.stop();
         drop(deck);
-        assert_eq!(self::deck(&dir).restore(NOW), ToDiscord::Nothing);
+        assert_eq!(self::deck(&dir).restore(NOW, false), ToDiscord::Nothing);
+        Ok(())
+    }
+
+    #[test]
+    fn an_update_brings_the_live_profile_back_once() -> io::Result<()> {
+        let dir = TempDir::new("after-update");
+        let mut deck = deck(&dir);
+        assert_eq!(deck.take_after_update(), None);
+        let id = deck.state().profiles[0].id.clone();
+        deck.save(edit(&deck, &id, "Coding"), false, NOW)?;
+        assert!(deck.go_live(&id, NOW).is_ok());
+        let update = AfterUpdate {
+            to: "1.0.1".into(),
+            live: true,
+            window: true,
+            done: false,
+        };
+        deck.set_last_update(update.clone())?;
+
+        let mut deck = self::deck(&dir);
+        assert_eq!(deck.take_after_update(), Some(update));
+        // The setting is off, but the update took the profile off air.
+        assert_eq!(deck.restore(NOW, false), ToDiscord::Nothing);
+        assert!(matches!(deck.restore(NOW, true), ToDiscord::Now(_)));
+
+        let mut deck = self::deck(&dir);
+        assert_eq!(deck.take_after_update(), None);
+        // The version stays known, so a failed one is not tried on its own.
+        assert_eq!(deck.last_update().map(|u| u.to.as_str()), Some("1.0.1"));
         Ok(())
     }
 

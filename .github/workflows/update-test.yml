@@ -1,0 +1,97 @@
+name: Update test
+
+# Builds an old and a new version signed with a throwaway key and lets the old
+# one update itself, from a server on the same machine. The two builds are
+# kept as an artifact to try the update by hand. Runs when the updater changes.
+
+on:
+  push:
+    branches: [dev, 'feature/**', 'fix/**']
+    paths:
+      - src-tauri/src/updates/**
+      - src-tauri/src/lib.rs
+      - src-tauri/tauri.conf.json
+      - src-tauri/Cargo.lock
+      - scripts/release.mjs
+      - scripts/update-test.mjs
+      - .github/workflows/update-test.yml
+  workflow_dispatch:
+
+concurrency:
+  group: update-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Update on ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            bundle: nsis/*-setup.exe
+          - name: macOS
+            os: macos-latest
+            bundle: macos/*.app.tar.gz
+          - name: Linux
+            os: ubuntu-22.04
+            bundle: appimage/*.AppImage
+    runs-on: ${{ matrix.os }}
+    env:
+      # Lets AppImages run without FUSE.
+      APPIMAGE_EXTRACT_AND_RUN: 1
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            xvfb dbus-x11
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+      - run: node scripts/update-test.mjs prepare update-test
+
+      - name: Build the old and the new version
+        shell: bash
+        run: |
+          export TAURI_SIGNING_PRIVATE_KEY="$(cat update-test/test.key)"
+          export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
+          for version in old new; do
+            npx tauri build --config "update-test/$version.json"
+            mkdir -p "update-test/$version"
+            mv src-tauri/target/release/bundle/${{ matrix.bundle }}{,.sig} "update-test/$version/"
+          done
+
+      - name: Update (Windows, macOS)
+        if: runner.os != 'Linux'
+        run: node scripts/update-test.mjs run update-test
+
+      - name: Update (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a dbus-run-session -- node scripts/update-test.mjs run update-test
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: update-test-${{ matrix.name }}
+          path: |
+            update-test/old/
+            update-test/new/
+          if-no-files-found: ignore

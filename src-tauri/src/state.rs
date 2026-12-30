@@ -17,6 +17,8 @@ pub struct Core {
     deck: Mutex<Deck>,
     /// The profile a newly opened window selects, set from the tray.
     selection: Mutex<Option<String>>,
+    /// The settings section a newly opened window shows, set from the tray.
+    section: Mutex<Option<&'static str>>,
 }
 
 impl Core {
@@ -27,6 +29,7 @@ impl Core {
             data_dir,
             deck: Mutex::new(deck),
             selection: Mutex::new(None),
+            section: Mutex::new(None),
         }
     }
 
@@ -49,6 +52,15 @@ impl Core {
 
     pub fn take_selection(&self) -> Option<String> {
         lock(&self.selection).take()
+    }
+
+    /// Asks the next window that opens to show a settings section.
+    pub fn show_section_on_open(&self, section: &'static str) {
+        *lock(&self.section) = Some(section);
+    }
+
+    pub fn take_section(&self) -> Option<&'static str> {
+        lock(&self.section).take()
     }
 
     /// Whether Discord still waits for an earlier update.

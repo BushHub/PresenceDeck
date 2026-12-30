@@ -12,6 +12,7 @@ mod panel;
 mod profiles;
 mod state;
 mod tray;
+mod updates;
 mod window;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
@@ -65,6 +66,7 @@ pub fn run() -> tauri::Result<()> {
                 report(window::show(app));
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::app_state,
             commands::create_profile,
@@ -82,6 +84,11 @@ pub fn run() -> tauri::Result<()> {
             commands::finish_setup,
             commands::restart_setup,
             commands::check_discord,
+            commands::check_updates,
+            commands::install_update,
+            commands::cancel_update,
+            commands::snooze_update,
+            commands::open_updates,
             commands::open_data_folder,
             commands::open_link,
             commands::reset_all,
@@ -101,22 +108,31 @@ pub fn run() -> tauri::Result<()> {
             let discord =
                 discord::Discord::start(move |status| on_discord_status(&handle, status))?;
             let theme = deck.theme();
-            let restore = deck.restore(launched);
-            let core = state::Core::new(locale, discord, dir, deck);
-            core.send(restore);
-            app.manage(core);
+            let updated = deck.take_after_update();
+            app.manage(updates::Updates::new(&dir));
+            app.manage(state::Core::new(locale, discord, dir, deck));
             app.set_theme(native_theme(theme));
             app.manage(panel::PanelState::default());
+            let live = updated.as_ref().is_some_and(|update| update.live);
             // Without a tray icon the window is the only way in, so it opens
             // even with --minimized. A later launch also brings it back.
             let tray_ready = tray::create(app.handle())
                 .inspect_err(|err| eprintln!("PresenceDeck: no tray icon: {err}"))
                 .is_ok();
-            if start_minimized && tray_ready {
+            let window = !start_minimized || !tray_ready || updated.is_some_and(|u| u.window);
+            if !window {
                 window::on_closed(app.handle());
-            } else {
-                window::show(app.handle())?;
             }
+            match updates::at_start(app.handle()) {
+                // The new version opens the window and goes on air.
+                Some(update) => {
+                    updates::install_at_start(app.handle(), update, window, move |app| {
+                        report(open_up(app, live, window));
+                    });
+                }
+                None => open_up(app.handle(), live, window)?,
+            }
+            updates::schedule(app.handle().clone())?;
             if start_panel {
                 panel::toggle(app.handle(), None)?;
             }
@@ -148,6 +164,23 @@ pub fn run() -> tauri::Result<()> {
         } if label == window::MAIN => window::on_theme_changed(app),
         _ => {}
     });
+    Ok(())
+}
+
+/// The visible part of a start: the profile that was on air and the window.
+/// `live` puts the profile back on air after an update, whatever the
+/// setting says.
+fn open_up(app: &AppHandle, live: bool, window: bool) -> tauri::Result<()> {
+    let core = app.state::<state::Core>();
+    {
+        let mut deck = core.deck();
+        let restore = deck.restore(state::now_ms(), live);
+        core.send(restore);
+        deck_changed(app, &deck.state());
+    }
+    if window {
+        window::show(app)?;
+    }
     Ok(())
 }
 

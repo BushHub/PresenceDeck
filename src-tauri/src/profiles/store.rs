@@ -57,6 +57,25 @@ pub struct Preferences {
     pub banner_from_avatar: bool,
     /// Client ID new profiles get. Empty uses the shared app.
     pub default_client_id: String,
+    /// Look for a new version after the start and once a day.
+    pub check_updates: bool,
+    /// Download a new version by itself and install it at the next start.
+    pub prefetch_updates: bool,
+}
+
+/// The last update the app installed or tried to, and what to bring back
+/// after it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AfterUpdate {
+    /// The new version.
+    pub to: String,
+    /// A profile was on air.
+    pub live: bool,
+    /// The window was open.
+    pub window: bool,
+    /// The app started since, so there is nothing left to bring back.
+    pub done: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -75,6 +94,15 @@ struct Settings {
     banner_from_avatar: bool,
     #[serde(deserialize_with = "or_default")]
     default_client_id: String,
+    #[serde(deserialize_with = "or_true")]
+    check_updates: bool,
+    #[serde(deserialize_with = "or_default")]
+    prefetch_updates: bool,
+    #[serde(
+        deserialize_with = "or_default",
+        skip_serializing_if = "Option::is_none"
+    )]
+    last_update: Option<AfterUpdate>,
     /// The first-run wizard was finished or skipped.
     #[serde(deserialize_with = "or_default")]
     setup_done: bool,
@@ -106,6 +134,9 @@ impl Default for Settings {
             show_account: true,
             banner_from_avatar: true,
             default_client_id: String::new(),
+            check_updates: true,
+            prefetch_updates: false,
+            last_update: None,
             setup_done: false,
             live_profile: None,
             discord_account: None,
@@ -195,6 +226,8 @@ impl Store {
             show_account: s.show_account,
             banner_from_avatar: s.banner_from_avatar,
             default_client_id: s.default_client_id.clone(),
+            check_updates: s.check_updates,
+            prefetch_updates: s.prefetch_updates,
         }
     }
 
@@ -206,6 +239,8 @@ impl Store {
         s.show_account = preferences.show_account;
         s.banner_from_avatar = preferences.banner_from_avatar;
         s.default_client_id = preferences.default_client_id;
+        s.check_updates = preferences.check_updates;
+        s.prefetch_updates = preferences.prefetch_updates;
         self.write_settings()
     }
 
@@ -219,6 +254,15 @@ impl Store {
             return Ok(());
         }
         self.settings.setup_done = done;
+        self.write_settings()
+    }
+
+    pub fn last_update(&self) -> Option<&AfterUpdate> {
+        self.settings.last_update.as_ref()
+    }
+
+    pub fn set_last_update(&mut self, update: AfterUpdate) -> io::Result<()> {
+        self.settings.last_update = Some(update);
         self.write_settings()
     }
 
@@ -520,6 +564,7 @@ pub mod tests {
         let defaults = store.preferences();
         assert!(defaults.show_account && defaults.banner_from_avatar);
         assert!(!defaults.restore_live);
+        assert!(defaults.check_updates && !defaults.prefetch_updates);
         assert_eq!(defaults.language, Language::System);
 
         let changed = Preferences {
@@ -529,6 +574,8 @@ pub mod tests {
             show_account: false,
             banner_from_avatar: false,
             default_client_id: "1349108241357307904".into(),
+            check_updates: false,
+            prefetch_updates: true,
         };
         store.set_preferences(changed.clone())?;
         store.set_live_profile(Some("p1"))?;

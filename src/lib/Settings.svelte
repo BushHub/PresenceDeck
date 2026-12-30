@@ -1,8 +1,8 @@
 <!-- The settings screen: one section at a time, the sidebar picks it. -->
 <script module lang="ts">
-  export type Section = 'general' | 'discord' | 'data' | 'about';
+  export type Section = 'general' | 'discord' | 'updates' | 'data' | 'about';
 
-  export const SECTIONS: readonly Section[] = ['general', 'discord', 'data', 'about'];
+  export const SECTIONS: readonly Section[] = ['general', 'discord', 'updates', 'data', 'about'];
 </script>
 
 <script lang="ts">
@@ -22,12 +22,14 @@
     type Preferences,
     type Probe,
     type Settings,
+    type Updates,
   } from './core';
   import { t, type MessageKey } from './i18n';
   import Icon from './Icon.svelte';
   import Logo from './Logo.svelte';
   import Switch from './Switch.svelte';
   import { THEMES as themes } from './theme';
+  import UpdatesView from './UpdatesView.svelte';
 
   let {
     section,
@@ -35,6 +37,7 @@
     account,
     discord,
     version,
+    updates,
     onsettings,
   }: {
     section: Section;
@@ -43,6 +46,7 @@
     account: Account | null;
     discord: DiscordStatus;
     version: string;
+    updates: Updates;
     onsettings: (settings: Settings) => void;
   } = $props();
 
@@ -413,6 +417,15 @@
         {/each}
       </div>
     </section>
+  {:else if section === 'updates'}
+    <UpdatesView
+      {updates}
+      {version}
+      preferences={prefs}
+      releases={`${REPO}/releases/latest`}
+      onsave={(change) => void save(change)}
+      {run}
+    />
   {:else if section === 'data'}
     <h1>{t('settings.data')}</h1>
     <section>

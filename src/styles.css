@@ -42,6 +42,8 @@
   --bar: #0e0e11;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --warn: #e0a43a;
+  --news: #4ca6ff;
+  --ok: #3ddc97;
   --danger: #e5484d;
   --scrim: rgba(0, 0, 0, 0.62);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -80,6 +82,8 @@
   --bar: #ffffff;
   --shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(30, 30, 50, 0.14);
   --warn: #c98a1c;
+  --news: #1f7fe0;
+  --ok: #15805a;
   --danger: #c9393c;
   --scrim: rgba(20, 20, 30, 0.4);
 

@@ -14,10 +14,12 @@ use crate::discord::Status;
 use crate::i18n::Locale;
 use crate::profiles::DeckState;
 use crate::state::Core;
+use crate::updates::Updates;
 use crate::{commands, panel, report, window};
 
 const TRAY: &str = "main";
 const MENU_OPEN: &str = "open";
+const MENU_UPDATE: &str = "update";
 const MENU_TOGGLE: &str = "toggle";
 const MENU_PROFILES: &str = "profiles";
 const MENU_QUIT: &str = "quit";
@@ -50,7 +52,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id(TRAY)
         // Template only on macOS; elsewhere this sets a plain icon.
-        .icon_templated(icon(app, Look::of(&status))?)
+        .icon_templated(marked_icon(app, Look::of(&status))?)
         .tooltip(tooltip(locale, &status))
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -93,7 +95,7 @@ fn menu(app: &AppHandle, locale: Locale, deck: &DeckState) -> tauri::Result<Menu
         )?)?;
     }
     let quit = MenuItem::with_id(app, MENU_QUIT, locale.text("tray.quit"), true, None::<&str>)?;
-    Menu::with_items(
+    let menu = Menu::with_items(
         app,
         &[
             &open,
@@ -103,7 +105,18 @@ fn menu(app: &AppHandle, locale: Locale, deck: &DeckState) -> tauri::Result<Menu
             &PredefinedMenuItem::separator(app)?,
             &quit,
         ],
-    )
+    )?;
+    if let Some(version) = new_version(app) {
+        let text = locale.format("tray.update", &[("version", &version)]);
+        let update = MenuItem::with_id(app, MENU_UPDATE, menu_text(&text), true, None::<&str>)?;
+        menu.insert(&update, 1)?;
+    }
+    Ok(menu)
+}
+
+/// The version to remind of, if any.
+fn new_version(app: &AppHandle) -> Option<String> {
+    app.try_state::<Updates>()?.reminder()
 }
 
 /// A single `&` in a menu item marks a keyboard shortcut; `&&` shows one.
@@ -119,7 +132,7 @@ pub fn show_deck(app: &AppHandle, deck: &DeckState) {
     report(menu(app, core.locale(), deck).and_then(|menu| tray.set_menu(Some(menu))));
 }
 
-/// Rebuilds the menu and the tooltip, after the language changed.
+/// Rebuilds the menu, the icon and the tooltip, after the language changed.
 pub fn refresh(app: &AppHandle) {
     let Some(core) = app.try_state::<Core>() else {
         return;
@@ -129,13 +142,21 @@ pub fn refresh(app: &AppHandle) {
     show_status(app, &core.discord.status());
 }
 
+/// Shows or hides the reminder of a new version: a dot on the icon and a
+/// line in the menu.
+pub fn show_update(app: &AppHandle) {
+    refresh(app);
+}
+
 /// Updates the icon and tooltip after a Discord status change.
 pub fn show_status(app: &AppHandle, status: &Status) {
     let (Some(tray), Some(core)) = (app.tray_by_id(TRAY), app.try_state::<Core>()) else {
         return;
     };
     // Template only on macOS; elsewhere this sets a plain icon.
-    report(icon(app, Look::of(status)).and_then(|image| tray.set_icon_templated(Some(image))));
+    report(
+        marked_icon(app, Look::of(status)).and_then(|image| tray.set_icon_templated(Some(image))),
+    );
     report(tray.set_tooltip(Some(tooltip(core.locale(), status))));
 }
 
@@ -154,6 +175,7 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
     let result = match id {
         MENU_OPEN => window::show(app),
+        MENU_UPDATE => window::open_updates(app),
         MENU_QUIT => {
             app.exit(0);
             Ok(())
@@ -195,6 +217,61 @@ fn on_tray_event(tray: &TrayIcon, event: TrayIconEvent) {
         report(panel::toggle(tray.app_handle(), Some(rect)));
     }
 }
+
+/// The icon with a dot in the top right corner when there is a new version.
+fn marked_icon(app: &AppHandle, look: Look) -> tauri::Result<Image<'static>> {
+    let image = icon(app, look)?;
+    Ok(if new_version(app).is_some() {
+        with_dot(&image)
+    } else {
+        image
+    })
+}
+
+/// The status light sits at the bottom right, so the dot of a new version
+/// goes to the top right, cut out of the icon by a clear ring.
+fn with_dot(image: &Image<'_>) -> Image<'static> {
+    const SAMPLES: u32 = 4;
+
+    let (width, height) = (image.width(), image.height());
+    let mut rgba = image.rgba().to_vec();
+    let size = f64::from(width);
+    let radius = size * DOT_RADIUS;
+    let ring = radius + size * DOT_GAP;
+    let (cx, cy) = (size - radius, radius);
+    for (index, pixel) in rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let index = u32::try_from(index).unwrap_or(u32::MAX);
+        let (x, y) = (index % width, index / width);
+        // The share of the pixel inside the dot and inside the ring.
+        let (mut inside, mut cut) = (0u32, 0u32);
+        for step in 0..SAMPLES * SAMPLES {
+            let at = |cell: u32, part: u32| {
+                f64::from(cell) + (f64::from(part) + 0.5) / f64::from(SAMPLES)
+            };
+            let distance = (at(x, step % SAMPLES) - cx).hypot(at(y, step / SAMPLES) - cy);
+            inside += u32::from(distance <= radius);
+            cut += u32::from(distance <= ring);
+        }
+        if cut == 0 {
+            continue;
+        }
+        let all = SAMPLES * SAMPLES;
+        let kept = u32::from(pixel[3]) * (all - cut) / all;
+        let dot = 255 * inside / all;
+        let alpha = kept.max(dot);
+        if dot > 0 {
+            pixel[..3].copy_from_slice(&DOT_COLOR);
+        }
+        pixel[3] = u8::try_from(alpha).unwrap_or(u8::MAX);
+    }
+    Image::new_owned(rgba, width, height)
+}
+
+/// The dot of a new version, in shares of the icon size.
+const DOT_RADIUS: f64 = 0.17;
+const DOT_GAP: f64 = 0.06;
+/// The system tints the macOS template icon, so only its shape counts.
+const DOT_COLOR: [u8; 3] = [0x4c, 0xa6, 0xff];
 
 /// The macOS menu bar uses a template image that the system tints. The
 /// status shows in the shape of the light: filled, ring with a dot, ring.
@@ -376,6 +453,24 @@ mod tests {
             tooltip(Locale::Ru, &Status::InvalidClientId),
             "PresenceDeck: неверный Client ID"
         );
+    }
+
+    #[test]
+    fn dot_marks_only_the_top_right_corner() {
+        let size = 32usize;
+        let plain = Image::new_owned(vec![200; size * size * 4], 32, 32);
+        let marked = with_dot(&plain);
+        let pixel = |x: usize, y: usize| {
+            let at = (y * size + x) * 4;
+            marked.rgba().get(at..at + 4).map(<[u8]>::to_vec)
+        };
+        let [r, g, b] = DOT_COLOR;
+        assert_eq!(pixel(26, 5), Some(vec![r, g, b, 255]));
+        // The clear ring around the dot.
+        assert_eq!(pixel(26, 11).map(|p| p[3]), Some(0));
+        for (x, y) in [(0, 0), (0, 31), (31, 31), (16, 16)] {
+            assert_eq!(pixel(x, y), Some(vec![200; 4]));
+        }
     }
 
     #[test]

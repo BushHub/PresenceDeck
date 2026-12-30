@@ -16,6 +16,12 @@ pub const MAIN: &str = "main";
 /// Event that asks an open window to select a profile.
 const SELECT_EVENT: &str = "select-profile";
 
+/// Event that asks an open window to show a settings section.
+const SECTION_EVENT: &str = "show-section";
+
+/// The settings section with the updates, as the page names it.
+const UPDATES_SECTION: &str = "updates";
+
 /// How the window frame looks, for the page to draw its title bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +51,16 @@ pub fn open_profile(app: &AppHandle, profile: Option<String>) -> tauri::Result<(
         } else {
             app.state::<Core>().select_on_open(Some(id));
         }
+    }
+    show(app)
+}
+
+/// Shows the main window on the update settings.
+pub fn open_updates(app: &AppHandle) -> tauri::Result<()> {
+    if app.get_webview_window(MAIN).is_some() {
+        app.emit_to(MAIN, SECTION_EVENT, UPDATES_SECTION)?;
+    } else {
+        app.state::<Core>().show_section_on_open(UPDATES_SECTION);
     }
     show(app)
 }
