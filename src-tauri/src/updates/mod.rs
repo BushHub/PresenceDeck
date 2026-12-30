@@ -524,7 +524,14 @@ async fn run_download(app: &AppHandle, update: Update, restart: bool) {
         .await;
     let package = match result {
         Ok(package) => package,
-        Err(err) => return fail(app, Step::Download, &err),
+        Err(err) if restart => return fail(app, Step::Download, &err),
+        Err(err) => {
+            // Nobody waits for this one: the version stays on offer, and
+            // the user learns the reason when asking for it.
+            eprintln!("PresenceDeck: update not downloaded in advance: {err}");
+            advance(app, Phase::Available);
+            return;
+        }
     };
     if restart {
         if !advance(app, Phase::Installing) {
